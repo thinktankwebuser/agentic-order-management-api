@@ -1,0 +1,37 @@
+{
+  "name": "agentic-order-management-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minimal Order Management API and engineering harness",
+  "type": "module",
+  "engines": {
+    "node": ">=24 <26",
+    "npm": ">=11 <12"
+  },
+  "dependencies": {
+    "@fastify/swagger": "^9.5.2",
+    "fastify": "^5.6.2",
+    "json-schema-to-ts": "^3.1.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^24.10.1",
+    "eslint": "^9.39.1",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.6",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.46.2",
+    "vitest": "^4.0.4"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "verify": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build"
+  }
+}

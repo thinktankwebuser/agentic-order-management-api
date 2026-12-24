@@ -1,0 +1,192 @@
+import { randomUUID } from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import type { Order } from '../src/schemas.js';
+
+describe('HTTP API', () => {
+  let app: FastifyInstance;
+
+  beforeEach(async () => {
+    app = await buildApp();
+  });
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it('reports health', async () => {
+    const response = await app.inject('/health');
+    expect(response.statusCode).toBe(200);
+    expect(response.json<unknown>()).toEqual({ status: 'ok' });
+  });
+
+  it('creates an order and retrieves the same representation', async () => {
+    const payload = {
+      items: [
+        { sku: 'SKU-1', quantity: 2 },
+        { sku: 'SKU-2', quantity: 1 },
+      ],
+    };
+    const created = await app.inject({
+      method: 'POST',
+      url: '/orders',
+      payload,
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.headers['content-type']).toContain('application/json');
+    const order = created.json<Order>();
+    expect(Object.keys(order).sort()).toEqual([
+      'createdAt',
+      'id',
+      'items',
+      'status',
+    ]);
+    expect(order.id).toMatch(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/);
+    expect(order.items).toEqual(payload.items);
+    expect(order.status).toBe('PENDING');
+    expect(order.createdAt).toBe(new Date(order.createdAt).toISOString());
+    expect(created.headers.location).toBe(`/orders/${order.id}`);
+    const fetched = await app.inject(`/orders/${order.id}`);
+    expect(fetched.statusCode).toBe(200);
+    expect(fetched.json<unknown>()).toEqual(order);
+  });
+
+  it.each([
+    {},
+    { items: [] },
+    { items: null },
+    { items: 'SKU-1' },
+    { items: [{}] },
+    { items: [{ sku: 'SKU-1' }] },
+    ...[0, -1, 1.5, '2', null, true, Number.MAX_SAFE_INTEGER + 1].map(
+      (quantity) => ({ items: [{ sku: 'SKU-1', quantity }] }),
+    ),
+    ...['', '   ', 'a'.repeat(129), 123].map((sku) => ({
+      items: [{ sku, quantity: 1 }],
+    })),
+    { items: [{ sku: 'SKU-1', quantity: 1, price: 3 }] },
+    { items: [{ sku: 'SKU-1', quantity: 1 }], status: 'PENDING' },
+    {
+      items: Array.from({ length: 101 }, () => ({ sku: 'SKU-1', quantity: 1 })),
+    },
+  ])('rejects invalid input: %j', async (payload) => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/orders',
+      payload,
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json<{ statusCode: number }>().statusCode).toBe(400);
+  });
+
+  it('rejects a missing body and malformed JSON', async () => {
+    for (const payload of [undefined, '{']) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/orders',
+        headers: { 'content-type': 'application/json' },
+        ...(payload === undefined ? {} : { payload }),
+      });
+      expect(response.statusCode).toBe(400);
+    }
+  });
+
+  it('rejects unsupported content types', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/orders',
+      headers: { 'content-type': 'application/xml' },
+      payload: '<order/>',
+    });
+    expect(response.statusCode).toBe(415);
+  });
+
+  it('rejects oversized bodies', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/orders',
+      payload: { items: [{ sku: 'x'.repeat(65536), quantity: 1 }] },
+    });
+    expect(response.statusCode).toBe(413);
+  });
+
+  it('returns 400 for an invalid ID and 404 for an unknown UUID', async () => {
+    expect((await app.inject('/orders/not-a-uuid')).statusCode).toBe(400);
+    const response = await app.inject(`/orders/${randomUUID()}`);
+    expect(response.statusCode).toBe(404);
+    expect(response.json<unknown>()).toEqual({
+      statusCode: 404,
+      error: 'Not Found',
+      message: 'Order not found',
+    });
+  });
+
+  it('does not expose reserved business routes', async () => {
+    expect((await app.inject('/orders')).statusCode).toBe(404);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `/orders/${randomUUID()}/cancel`,
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
+
+  it('serves the OpenAPI contract generated from route schemas', async () => {
+    const response = await app.inject('/openapi.json');
+    expect(response.statusCode).toBe(200);
+    const document = response.json<{
+      openapi: string;
+      paths: Record<string, Record<string, unknown>>;
+    }>();
+    expect(document.openapi).toBe('3.0.3');
+    expect(Object.keys(document.paths).sort()).toEqual([
+      '/health',
+      '/orders',
+      '/orders/{id}',
+    ]);
+    expect(document.paths['/orders']?.post).toMatchObject({
+      operationId: 'createOrder',
+      requestBody: { required: true },
+    });
+    expect(document.paths['/orders/{id}']?.get).toMatchObject({
+      operationId: 'getOrder',
+    });
+    expect(document.paths['/orders']?.post).toHaveProperty('responses.201');
+    expect(document.paths['/orders']?.post).toHaveProperty('responses.400');
+    expect(document.paths['/orders/{id}']?.get).toHaveProperty('responses.200');
+    expect(document.paths['/orders/{id}']?.get).toHaveProperty('responses.404');
+  });
+});
+
+describe('repository failures', () => {
+  it.each(['POST', 'GET'] as const)(
+    'returns a sanitized 500 for %s',
+    async (method) => {
+      const app = await buildApp({
+        repository: {
+          save: () => Promise.reject(new Error('private storage details')),
+          findById: () => Promise.reject(new Error('private storage details')),
+        },
+      });
+      try {
+        const response = await app.inject({
+          method,
+          url: method === 'POST' ? '/orders' : `/orders/${randomUUID()}`,
+          ...(method === 'POST'
+            ? { payload: { items: [{ sku: 'SKU-1', quantity: 1 }] } }
+            : {}),
+        });
+        expect(response.statusCode).toBe(500);
+        expect(response.json<unknown>()).toEqual({
+          statusCode: 500,
+          error: 'Internal Server Error',
+          message: 'An unexpected error occurred',
+        });
+      } finally {
+        await app.close();
+      }
+    },
+  );
+});

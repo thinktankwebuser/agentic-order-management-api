@@ -1,0 +1,58 @@
+# Order Management API
+
+A minimal REST API and engineering harness for an autonomous software engineering POC. Uses Fastify, strict TypeScript, JSON Schema, OpenAPI 3, and an in-memory repository.
+
+## Requirements and quick start
+
+Node.js 24 LTS and npm 11 are the baseline. Node 25 is also allowed for local development. CI uses Node 24. `.nvmrc` selects Node 24 when using nvm.
+
+```sh
+npm ci
+npm run verify
+npm start
+```
+
+`verify` runs lint, formatting checks, typechecking, unit/integration tests, and a production build, stopping on the first failure. `start` runs that build. Use `npm run dev` for a watch-mode development server.
+
+The server defaults to `127.0.0.1:3000`. Set `HOST` and `PORT` to override; `PORT` must be 1–65535. SIGINT/SIGTERM close the server gracefully. Production mode emits structured Fastify logs and sanitizes unexpected HTTP errors.
+
+## HTTP contract
+
+| Endpoint            | Success                               | Failure                                                                       |
+| ------------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
+| `GET /health`       | `200 {"status":"ok"}`                 | —                                                                             |
+| `POST /orders`      | `201` order; `Location: /orders/{id}` | `400` invalid JSON/body, `413` body over 64 KiB, `415` unsupported media type |
+| `GET /orders/:id`   | `200` order                           | `400` malformed UUID, `404` unknown UUID                                      |
+| `GET /openapi.json` | `200` generated OpenAPI document      | —                                                                             |
+
+Unexpected application errors return `500` with a generic message. Errors use `{ "statusCode": 400, "error": "Bad Request", "message": "..." }`. Health is process liveness; storage is local memory.
+
+```sh
+curl -i http://127.0.0.1:3000/health
+curl -i -X POST http://127.0.0.1:3000/orders \
+  -H 'Content-Type: application/json' \
+  -d '{"items":[{"sku":"SKU-001","quantity":2}]}'
+curl -i http://127.0.0.1:3000/orders/REPLACE_WITH_RETURNED_UUID
+```
+
+An order contains a generated UUID `id`, `items`, the fixed status `PENDING`, and an ISO 8601 UTC `createdAt` timestamp. Requests accept only `items`, with 1–100 entries. Each item has only a nonblank SKU (1–128 characters) and a positive safe integer quantity. Numeric strings, fractional quantities, and extra properties are rejected. Repeated SKUs remain separate items. No inventory or SKU lookup is performed.
+
+## Development commands
+
+| Command                | Purpose                                          |
+| ---------------------- | ------------------------------------------------ |
+| `npm run lint`         | ESLint with type-aware rules and zero warnings   |
+| `npm run format`       | Apply Prettier                                   |
+| `npm run format:check` | Check formatting                                 |
+| `npm run typecheck`    | Strict check of source, tests, and Vitest config |
+| `npm run test`         | Vitest unit and HTTP integration tests           |
+| `npm run build`        | Compile production source into dist/             |
+| `npm run verify`       | All required quality checks                      |
+
+GitHub Actions runs `npm ci` and `npm run verify` for pull requests and pushes to `main`, with read-only repository permissions and no configured secrets. No remote repository is required to run locally.
+
+## Boundaries
+
+Orders disappear on restart and are isolated per application instance. Memory use grows with created orders; this repository is for a single-process POC. Authentication, authorization, durable storage, pagination/listing, cancellation, idempotency, and deployment infrastructure are outside the current scope. Run behind an appropriate trusted boundary if exposed beyond localhost.
+
+See [architecture](docs/architecture.md), [governance](docs/governance.md), and [agent instructions](AGENTS.md).

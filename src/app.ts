@@ -1,0 +1,125 @@
+import Fastify, { type FastifyServerOptions } from 'fastify';
+import swagger from '@fastify/swagger';
+import { createOrder } from './orders.js';
+import { InMemoryOrderRepository, type OrderRepository } from './repository.js';
+import {
+  createOrderSchema,
+  orderSchema,
+  orderParamsSchema,
+  errorSchema,
+  type CreateOrder,
+  type OrderParams,
+} from './schemas.js';
+
+interface AppOptions {
+  repository?: OrderRepository;
+  logger?: FastifyServerOptions['logger'];
+}
+
+export async function buildApp(options: AppOptions = {}) {
+  const repository = options.repository ?? new InMemoryOrderRepository();
+  const app = Fastify({
+    logger: options.logger ?? false,
+    bodyLimit: 64 * 1024,
+    ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
+  });
+
+  await app.register(swagger, {
+    openapi: {
+      openapi: '3.0.3',
+      info: { title: 'Order Management API', version: '0.1.0' },
+    },
+  });
+
+  app.setErrorHandler((error, request, reply) => {
+    const statusCode =
+      error instanceof Error &&
+      'statusCode' in error &&
+      typeof error.statusCode === 'number'
+        ? error.statusCode
+        : 500;
+    if (statusCode >= 500) {
+      request.log.error({ err: error }, 'Request failed');
+      return reply.code(500).send({
+        statusCode: 500,
+        error: 'Internal Server Error',
+        message: 'An unexpected error occurred',
+      });
+    }
+    return reply.send(error);
+  });
+
+  app.get(
+    '/health',
+    {
+      schema: {
+        operationId: 'getHealth',
+        response: {
+          200: {
+            type: 'object',
+            required: ['status'],
+            properties: { status: { type: 'string', enum: ['ok'] } },
+          },
+        },
+      },
+    },
+    (_request, reply) => reply.send({ status: 'ok' }),
+  );
+
+  app.post<{ Body: CreateOrder }>(
+    '/orders',
+    {
+      schema: {
+        operationId: 'createOrder',
+        body: createOrderSchema,
+        response: {
+          201: orderSchema,
+          400: errorSchema,
+          413: errorSchema,
+          415: errorSchema,
+          500: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const order = createOrder(request.body);
+      await repository.save(order);
+      return reply
+        .code(201)
+        .header('Location', `/orders/${order.id}`)
+        .send(order);
+    },
+  );
+
+  app.get<{ Params: OrderParams }>(
+    '/orders/:id',
+    {
+      schema: {
+        operationId: 'getOrder',
+        params: orderParamsSchema,
+        response: {
+          200: orderSchema,
+          400: errorSchema,
+          404: errorSchema,
+          500: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const order = await repository.findById(request.params.id);
+      if (!order) {
+        return reply.code(404).send({
+          statusCode: 404,
+          error: 'Not Found',
+          message: 'Order not found',
+        });
+      }
+      return order;
+    },
+  );
+
+  app.get('/openapi.json', { schema: { hide: true } }, (_request, reply) =>
+    reply.send(app.swagger()),
+  );
+  return app;
+}

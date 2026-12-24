@@ -1,0 +1,23 @@
+# Architecture
+
+## Request flow
+
+`HTTP → Fastify JSON Schema validation → route handler → order construction / repository → schema serialization`
+
+- `src/app.ts` builds an application without opening a socket. Each instance gets its own repository unless injected. It registers routes, OpenAPI generation, body limits, validation options, and unexpected-error handling.
+- `src/schemas.ts` is the HTTP contract. TypeScript request/order types derive from these schemas with json-schema-to-ts. Schemas reject extra fields and disable coercion, so malformed input is rejected instead of rewritten.
+- `src/orders.ts` constructs a pending order with a UUID and UTC timestamp after boundary validation. There is no service layer because there is no multi-step business workflow.
+- `src/repository.ts` exposes only save and findById. Its Map implementation clones inputs and outputs to prevent callers mutating stored state. Promise-based methods permit a later asynchronous adapter without changing the HTTP interface.
+- `src/server.ts` owns process configuration, socket startup, logging, and signal handling. The library app factory stays suitable for Fastify inject tests.
+
+The same route schemas generate OpenAPI 3.0.3 at `/openapi.json`; no hand-maintained duplicate specification or Swagger UI dependency is needed. Response schemas control the public representation. Unexpected failures are logged server-side and returned as a generic 500 response.
+
+## Deliberate limits
+
+The default request body limit is 64 KiB, with at most 100 items per order. Quantities fit JavaScript's safe integer range. UUID syntax is checked before repository lookup. POST responds only after save resolves; a failed save cannot produce a successful response.
+
+The repository is neither durable nor shared between processes. It has no eviction policy, so a long-running public service would need an explicitly scoped persistence/capacity ticket. There are no lifecycle transitions beyond initial `PENDING`. No database, dependency injection framework, event bus, generic controller layer, or orchestration is introduced.
+
+## Verification strategy
+
+Unit tests cover order metadata, defensive copies, unknown IDs, and repository instance isolation. Integration tests exercise real Fastify validation and serialization through inject, including the create/read round trip, invalid input, malformed JSON, media types, payload limits, missing orders, generated OpenAPI, and sanitized repository failures. CI runs the same verification command as local development. Tests need no network or external services after dependencies are installed.

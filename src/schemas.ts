@@ -1,0 +1,53 @@
+import type { FromSchema } from 'json-schema-to-ts';
+
+const itemSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['sku', 'quantity'],
+  properties: {
+    sku: { type: 'string', minLength: 1, maxLength: 128, pattern: '\\S' },
+    quantity: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
+  },
+} as const;
+
+export const createOrderSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['items'],
+  properties: {
+    items: { type: 'array', minItems: 1, maxItems: 100, items: itemSchema },
+  },
+} as const;
+
+export const orderSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['id', 'items', 'status', 'createdAt'],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    items: createOrderSchema.properties.items,
+    status: { type: 'string', enum: ['PENDING'] },
+    createdAt: { type: 'string', format: 'date-time' },
+  },
+} as const;
+
+export const orderParamsSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['id'],
+  properties: { id: { type: 'string', format: 'uuid' } },
+} as const;
+
+export const errorSchema = {
+  type: 'object',
+  required: ['statusCode', 'error', 'message'],
+  properties: {
+    statusCode: { type: 'integer' },
+    error: { type: 'string' },
+    message: { type: 'string' },
+  },
+} as const;
+
+export type CreateOrder = FromSchema<typeof createOrderSchema>;
+export type Order = FromSchema<typeof orderSchema>;
+export type OrderParams = FromSchema<typeof orderParamsSchema>;
