@@ -4,7 +4,7 @@ A minimal REST API and engineering harness for an autonomous software engineerin
 
 ## Requirements and quick start
 
-Node.js 24 LTS and npm 11 are the baseline. Node 25 is also allowed for local development. CI uses Node 24. `.nvmrc` selects Node 24 when using nvm.
+Node.js 26 LTS is the supported runtime for local development and CI. `.nvmrc` selects Node 26 when using nvm. Use npm 11 (>=11 <12); npm 12 requires a separate reviewed policy change. The repository enables strict engine checks, so other Node or npm major versions are rejected during installation. Check `node --version` and `npm --version` before installing dependencies.
 
 ```sh
 npm ci
