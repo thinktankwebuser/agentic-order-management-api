@@ -21,3 +21,9 @@ The repository is neither durable nor shared between processes. It has no evicti
 ## Verification strategy
 
 Unit tests cover order metadata, defensive copies, unknown IDs, and repository instance isolation. Integration tests exercise real Fastify validation and serialization through inject, including the create/read round trip, invalid input, malformed JSON, media types, payload limits, missing orders, generated OpenAPI, and sanitized repository failures. CI runs the same verification command as local development. Tests need no network or external services after dependencies are installed.
+
+## Copilot environment preparation
+
+`.github/workflows/copilot-setup-steps.yml` provides the single `copilot-setup-steps` job for Copilot cloud agent sessions running on GitHub Actions. A standard Ubuntu runner checks out the repository without persisted credentials, selects Node.js 26, checks npm 11, and installs locked dependencies with `npm ci`. The workflow uses read-only repository permissions and no configured secrets.
+
+Path-filtered pull request and main-push triggers validate changes to the setup workflow, package manifests, `.npmrc`, and `.nvmrc`; manual dispatch is available after the file reaches the default branch. Copilot uses the setup before Actions-backed tasks, while cloud-sandbox sessions use a separate environment. The setup job prepares dependencies and does not run `npm run verify`; the existing Verify workflow remains the required quality gate, followed by human review. A successful setup validation does not verify an actual agent task. Runtime upgrades must keep both workflows and the repository's Node/npm requirements aligned.
