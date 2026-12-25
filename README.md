@@ -51,6 +51,10 @@ An order contains a generated UUID `id`, `items`, the fixed status `PENDING`, an
 
 GitHub Actions runs `npm ci` and `npm run verify` for pull requests and pushes to `main`, with read-only repository permissions and no configured secrets. No remote repository is required to run locally.
 
+[Copilot Setup Steps](.github/workflows/copilot-setup-steps.yml) prepares Copilot cloud agent sessions that run on GitHub Actions by selecting Node.js 26, checking npm 11, and running `npm ci`. It validates changes to the setup workflow, package manifests, `.npmrc`, or `.nvmrc` in pull requests and pushes to `main`. Once merged into the default branch, it also supports manual runs from the Actions tab and preparation before agent tasks. Cloud-sandbox sessions do not use this workflow.
+
+Setup installs dependencies; the existing Verify workflow runs `npm run verify` and remains the required correctness check before human review and merging. Setup uses read-only repository permissions, no configured secrets, and checkout without persisted credentials. Runtime upgrades must keep this workflow, CI, `.nvmrc`, and the package engine policy aligned.
+
 ## Boundaries
 
 Orders disappear on restart and are isolated per application instance. Memory use grows with created orders; this repository is for a single-process POC. Authentication, authorization, durable storage, pagination/listing, cancellation, idempotency, and deployment infrastructure are outside the current scope. Run behind an appropriate trusted boundary if exposed beyond localhost.
