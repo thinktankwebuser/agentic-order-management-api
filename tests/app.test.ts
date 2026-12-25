@@ -1,14 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
+import { InMemoryOrderRepository } from '../src/repository.js';
 import type { Order } from '../src/schemas.js';
 
 describe('HTTP API', () => {
   let app: FastifyInstance;
+  let repository: InMemoryOrderRepository;
 
   beforeEach(async () => {
-    app = await buildApp();
+    repository = new InMemoryOrderRepository();
+    app = await buildApp({ repository });
   });
   afterEach(async () => {
     await app.close();
@@ -49,6 +52,77 @@ describe('HTTP API', () => {
     const fetched = await app.inject(`/orders/${order.id}`);
     expect(fetched.statusCode).toBe(200);
     expect(fetched.json<unknown>()).toEqual(order);
+  });
+
+  it('retrieves the same order for every UUID casing without saving again', async () => {
+    const save = vi.spyOn(repository, 'save');
+    let order: Order | undefined;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/orders',
+        payload: { items: [{ sku: 'POC1-UUID', quantity: 1 }] },
+      });
+      expect(created.statusCode).toBe(201);
+      order = created.json<Order>();
+      if ((order.id.match(/[a-f]/g) ?? []).length >= 2) break;
+    }
+    expect(order).toBeDefined();
+    const original = order!;
+    expect(original.id.match(/[a-f]/g)?.length).toBeGreaterThanOrEqual(2);
+    const mixed = original.id.replace(/[a-f]/, (letter) =>
+      letter.toUpperCase(),
+    );
+    expect(mixed).toMatch(/[A-F]/);
+    expect(mixed).toMatch(/[a-f]/);
+    const savesAfterCreation = save.mock.calls.length;
+
+    const responses = await Promise.all(
+      [original.id.toLowerCase(), original.id.toUpperCase(), mixed].map((id) =>
+        app.inject(`/orders/${id}`),
+      ),
+    );
+    expect(responses.map((response) => response.statusCode)).toEqual([
+      200, 200, 200,
+    ]);
+    for (const response of responses) {
+      expect(response.json<unknown>()).toEqual(original);
+    }
+    expect(save).toHaveBeenCalledTimes(savesAfterCreation);
+    expect(await repository.findById(original.id)).toEqual(original);
+  });
+
+  it('preserves not-found and validation errors for UUID casing variants', async () => {
+    for (const id of [
+      'ffffffff-ffff-4fff-8fff-ffffffffffff',
+      'FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF',
+      'Ffffffff-ffff-4fff-8fff-ffffffffffff',
+    ]) {
+      const response = await app.inject(`/orders/${id}`);
+      expect(response.statusCode).toBe(404);
+      expect(response.json<unknown>()).toEqual({
+        statusCode: 404,
+        error: 'Not Found',
+        message: 'Order not found',
+      });
+    }
+    for (const id of ['not-a-uuid', 'FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFG']) {
+      const response = await app.inject(`/orders/${id}`);
+      expect(response.statusCode).toBe(400);
+      const body = response.json<{
+        statusCode: number;
+        error: string;
+        message: string;
+      }>();
+      expect(Object.keys(body).sort()).toEqual([
+        'error',
+        'message',
+        'statusCode',
+      ]);
+      expect(body.statusCode).toBe(400);
+      expect(body.error).toBe('Bad Request');
+      expect(body.message).toMatch(/format "uuid"/);
+    }
   });
 
   it.each([

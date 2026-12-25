@@ -14,7 +14,7 @@ The same route schemas generate OpenAPI 3.0.3 at `/openapi.json`; no hand-mainta
 
 ## Deliberate limits
 
-The default request body limit is 64 KiB, with at most 100 items per order. Quantities fit JavaScript's safe integer range. UUID syntax is checked before repository lookup. POST responds only after save resolves; a failed save cannot produce a successful response.
+The default request body limit is 64 KiB, with at most 100 items per order. Quantities fit JavaScript's safe integer range. UUID syntax is checked before the lookup ID is normalized to lowercase for the repository; the stored order is unchanged. POST responds only after save resolves; a failed save cannot produce a successful response.
 
 The repository is neither durable nor shared between processes. It has no eviction policy, so a long-running public service would need an explicitly scoped persistence/capacity ticket. There are no lifecycle transitions beyond initial `PENDING`. No database, dependency injection framework, event bus, generic controller layer, or orchestration is introduced.
 
