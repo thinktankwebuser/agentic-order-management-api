@@ -50,6 +50,13 @@ These are reference patterns. Upstream files evolve; verify exact versions and r
 
 OpenAI's [Agents SDK maintenance practices](https://developers.openai.com/blog/skills-agents-sdk) support concise project instructions, repository-local reusable skills and executable CI. [Codex AGENTS.md documentation](https://developers.openai.com/codex/guides/agents-md) and [agent skills documentation](https://developers.openai.com/codex/skills) describe native discovery; [Copilot skills documentation](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills) supports shared repository-local skill definitions. Add skills only to capture genuinely repeatable procedures.
 
+## POC 1 assessment evidence boundary
+
+C01/C02 now have a [manual assessment implementation and policy](ticket-assessment.md),
+with deterministic report validation and routing tests. This is configuration/local
+verification evidence until a separately authorised agent evaluation is recorded;
+it does not demonstrate semantic triage quality, automatic triggering or C03 admission/assignment.
+
 ## POC 1B evidence boundary
 
 C21 adds scheduled, evidence-based documentation maintenance after POC 1; it does not replace or expand POCs 1–6 or change C01–C20. The official doc-updater was inspected on 2026-12-25 as an implementation reference, not evidence of execution in this repository. Its non-draft PR default and open-PR cap do not satisfy our draft-only and duplicate-prevention requirements. [POC 1B](roadmap.md#poc-1b--autonomous-documentation-maintenance) defines the restricted allowlist, protected instructions, read-only analysis, separate authorised publication, no automatic merge, execution limits, cost tracking and acceptance scenarios. These remain planned controls until implemented and demonstrated.

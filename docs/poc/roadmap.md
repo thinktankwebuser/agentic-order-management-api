@@ -40,6 +40,7 @@ GitHub labels, assignments, PRs and checks are the initial state model. Use dete
 - Cloud setup: deterministic dependency setup in the Copilot GitHub Actions environment, account entitlement confirmed, setup workflow on main and validated.
 - Control experiment: manually assign one small real bug to Copilot, observe agent logs, review diff and CI, record cost and human interventions.
 - Automation: introduce gh-aw triage, human authorisation and bounded deterministic dispatch. Validate permitted outputs, read-only agent work and separately scoped write operations. Test in staged/dry-run mode where suitable before enabling writes.
+- First automation increment: the [manual advisory ticket assessment](ticket-assessment.md) implements readiness/risk recommendations and structured audit output. It does not authorise or dispatch work; evaluate it manually before separately approving automatic triggers or admission.
 - Acceptance: run the scenarios below and record evidence. Do not claim success from a model's summary alone.
 
 ### Acceptance scenarios

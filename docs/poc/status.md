@@ -1,34 +1,59 @@
 # Project status — POC 1
 
-**Verified 2026-12-25 (Sydney time).** GitHub main, PR state, Actions results and repository rules were queried read-only during the POC 1B planning update. Reconcile this snapshot with live evidence when resuming; it does not grant permission to execute roadmap work.
+**Verified 2026-12-26 (Sydney time).** Live GitHub main, issue/PR/check state and
+repository rules were queried read-only. This snapshot does not authorize roadmap
+execution or a billable agent run.
 
-Repository: [thinktankwebuser/agentic-order-management-api](https://github.com/thinktankwebuser/agentic-order-management-api). Current phase: POC 1, governed autonomous ticket execution.
+Repository: [thinktankwebuser/agentic-order-management-api](https://github.com/thinktankwebuser/agentic-order-management-api).
+Current objective: POC 1 automated ticket readiness and risk assessment, following
+the completed manual Copilot control experiment.
 
 ## Last verified milestone
 
-| Milestone                       | Evidence                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Foundation and runtime policy   | Main contains `27b365f14565f62ca5ea5f931d43eb6329b98f7c`; manifests, `.nvmrc` and workflows specify Node 26 and npm 11.                                                                                                                                                                                                                                                                                         |
-| CI action runtime upgrade       | [PR #1](https://github.com/thinktankwebuser/agentic-order-management-api/pull/1) merged 2026-12-25; merge commit `7464f2e7077b75f87eb988356bf41d3420fc29e8`. CI uses SHA-pinned checkout v7.0.1 and setup-node v7.2.0.                                                                                                                                                                                          |
-| Copilot setup and documentation | [PR #2](https://github.com/thinktankwebuser/agentic-order-management-api/pull/2) merged 2026-12-25. Main is `bf27cddf1aef61518228366308dd2872680c201b`; [Verify](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/51718395329) and [Copilot Setup Steps](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/51718395292) both succeeded on that commit. |
-| Main governance                 | [Protect main ruleset](https://github.com/thinktankwebuser/agentic-order-management-api/rules/30396787) is active on main: PR and `verify` required (GitHub Actions app 15368), zero required approving reviewers, no bypass actors, force pushes and deletion blocked. Repository auto-merge is disabled. Human review remains required by governance.                                                         |
+| Milestone                  | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Foundation and cloud setup | PRs #1–#3 merged. Main contains the Node 26/npm 11 policy, hardened CI, Copilot setup and context pack/POC 1B planning.                                                                                                                                                                                                                                                                                                                                                   |
+| Manual setup evaluation    | [Copilot Setup Steps run 51759452629](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/51759452629) succeeded on `3a234274b9b984e7a29c30b4a916574f87a810a9`; Node 26/npm 11 and npm ci were observed. This is setup evidence, not a coding-agent outcome.                                                                                                                                                                                    |
+| Manual Copilot control     | [Issue #4](https://github.com/thinktankwebuser/agentic-order-management-api/issues/4) is closed; Copilot-generated [PR #5](https://github.com/thinktankwebuser/agentic-order-management-api/pull/5) merged 2026-12-25 at `c9bf7be806666ae634aca82269e5e0b4faaec6ce`. The UUID casing defect is fixed. [Candidate Verify](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/51762108672) passed on `dfe0928098b9caa5a9e1b920e6083af88ae1a2aa`. |
+| Current main CI            | Remote main is `c9bf7be806666ae634aca82269e5e0b4faaec6ce`; [main Verify](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/51764527803) succeeded. The new assessment feature branch was based on this revision.                                                                                                                                                                                                                              |
+| Main governance            | [Ruleset 30396787](https://github.com/thinktankwebuser/agentic-order-management-api/rules/30396787) remains active on main: PR and `verify` required, zero formal approving reviewers, no bypass actors, force pushes/deletion blocked. Auto-merge is disabled; human review/merge remains required. No settings changed in this task.                                                                                                                                    |
 
-Both preparatory PRs are merged; neither remains open. The setup workflow is now on the default branch, with a successful main-push run. This does not establish that manual dispatch or an actual Copilot agent session has succeeded.
+The manual control is completed, as confirmed by the maintainer and merged GitHub
+evidence. Exact control-experiment usage/cost and human intervention totals were not
+retrieved; they remain unknown. Historical entitlement/budget/approval confirmations
+do not prove current gh-aw authentication or remaining credit balances.
 
 ## Current work and limits
 
-[PR #3](https://github.com/thinktankwebuser/agentic-order-management-api/pull/3) is open and unmerged on `docs/integrate-project-context`, based on main above. Before this POC 1B publication, its verified published head was `840b6e072fb9c25e4990723bac3733eac6e8ac84`; [Verify run 51720002492](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/51720002492) completed successfully on that exact commit. The documentation-only paths did not trigger Copilot Setup Steps.
+The `feat/poc1-ticket-assessment` branch adds a manually dispatched gh-aw assessment,
+[explicit risk policy and evaluation procedure](ticket-assessment.md), a structured
+artifact recorder, focused tests and compile-only CI. It implements advisory parts
+of C01/C02. Consult its PR checks and delivery report for the final published head
+and actual verification results; this branch document is not evidence of a merge
+or a successful live assessment.
 
-The maintainer has approved planning POC 1B — Autonomous Documentation Maintenance, after POC 1, preserving POCs 1–6. This revision updates the roadmap, capability C21, decision D14, coding-task documentation assessment and the docs-sync audit procedure on the same PR branch. The maintainer has explicitly authorised committing, pushing and updating PR #3. The earlier CI result above predates this revision; use the PR checks and publication delivery report for the new head commit and its actual verification results. No documentation audit workflow has been implemented or activated.
+No billable gh-aw run has been invoked during implementation. Authentication and
+billing eligibility for gh-aw remain to be checked separately. Runtime model quality,
+injection resistance and usefulness remain unverified until authorized manual
+calibration. There are no automatic issue triggers, issue comments, authorization,
+admission, Copilot assignment or implementation dispatch in this increment.
 
-Copilot entitlement, repository cloud-agent access, billing/usage eligibility and the effective approval policy for agent-triggered workflows have not been verified. The supplied decision records and research matrix capture planning context; their upstream research claims were not independently re-audited during this integration. Historical reports are not evidence of current account settings.
-
-No Agentic Workflows orchestration, automated dispatch, independent holdout harness, autonomous repair, deployment, backlog concurrency or platform comparison has been demonstrated in the checked repository and reviewed runs. The API remains an in-memory POC; the UUID casing defect, OpenAPI Location header omission and additional test gaps remain reserved for separately authorised tickets.
+POC 1B remains planning-only, after POC 1. Independent holdouts, autonomous repair,
+deployment, backlog concurrency and platform comparison remain future phases. The
+OpenAPI Location header omission and other unaddressed test gaps remain separately
+scoped; this task changes no application functionality.
 
 ## Next recommended action
 
-Review PR #3 and its verification results before a separately authorised human merge. After the reviewed context reaches main, start a fresh session with `$resume-project` to validate read-only orientation against live Git/GitHub state. Subsequent entitlement checks, manual setup dispatch and the first authorised Copilot control experiment are separate tasks; do not create or assign a ticket as part of this integration.
+Review the assessment PR and deterministic checks. After human merge, separately
+authorize authentication/budget validation and a small manual calibration set
+(complete, ambiguous, high-risk and injection-bearing tickets) before considering
+automatic triggers or a separately governed admission/dispatcher ticket. A closed
+issue #4 evaluation is retrospective and must not recommend new work.
 
 ## Updating this handoff
 
-Keep this page short. At completed milestones, replace stale status with observed facts, dated commit/PR/check links, blockers and one next action. Label local-only evidence and unavailable account state. Git/GitHub and explicit maintainer decisions are authoritative. Do not record credentials, personal billing details, raw conversations or a duplicate backlog.
+Keep this page short. Replace stale milestones using dated commit/PR/check evidence;
+label local-only results, unavailable metrics and maintainer-reported account facts.
+GitHub owns task state. Do not store credentials, personal billing details, raw
+conversations or a duplicate backlog.

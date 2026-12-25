@@ -1,0 +1,39 @@
+name: Assessment Configuration
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ticket-assessment.*'
+      - '.github/workflows/assessment-config.yml'
+      - '.github/aw/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ticket-assessment.*'
+      - '.github/workflows/assessment-config.yml'
+      - '.github/aw/**'
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install checksum-pinned compiler (no agent execution)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.4.8 --repo github/gh-aw --pattern linux-amd64 --dir "$RUNNER_TEMP/gh-aw-compiler"
+          echo "706ecc3eb412d19e0fa4059c87bf8e18c945e61d1e599792697e76886a567826  $RUNNER_TEMP/gh-aw-compiler/linux-amd64" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/gh-aw-compiler/linux-amd64"
+      - name: Compile and check generated configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/gh-aw-compiler/linux-amd64" compile ticket-assessment --no-check-update --validate
+          git diff --exit-code -- .github/workflows/ticket-assessment.lock.yml .github/aw/actions-lock.json .gitattributes
