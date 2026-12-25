@@ -106,7 +106,7 @@ export async function buildApp(options: AppOptions = {}) {
       },
     },
     async (request, reply) => {
-      const order = await repository.findById(request.params.id);
+      const order = await repository.findById(request.params.id.toLowerCase());
       if (!order) {
         return reply.code(404).send({
           statusCode: 404,

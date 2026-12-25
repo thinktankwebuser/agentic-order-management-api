@@ -35,7 +35,7 @@ curl -i -X POST http://127.0.0.1:3000/orders \
 curl -i http://127.0.0.1:3000/orders/REPLACE_WITH_RETURNED_UUID
 ```
 
-An order contains a generated UUID `id`, `items`, the fixed status `PENDING`, and an ISO 8601 UTC `createdAt` timestamp. Requests accept only `items`, with 1–100 entries. Each item has only a nonblank SKU (1–128 characters) and a positive safe integer quantity. Numeric strings, fractional quantities, and extra properties are rejected. Repeated SKUs remain separate items. No inventory or SKU lookup is performed.
+An order contains a generated UUID `id`, `items`, the fixed status `PENDING`, and an ISO 8601 UTC `createdAt` timestamp. UUID lookup is case-insensitive; the returned ID retains its original representation. Requests accept only `items`, with 1–100 entries. Each item has only a nonblank SKU (1–128 characters) and a positive safe integer quantity. Numeric strings, fractional quantities, and extra properties are rejected. Repeated SKUs remain separate items. No inventory or SKU lookup is performed.
 
 ## Development commands
 
