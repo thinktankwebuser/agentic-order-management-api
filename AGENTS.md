@@ -1,6 +1,10 @@
 # Repository instructions
 
 - Keep changes small and scoped to the ticket's acceptance criteria.
+- This repository is a governed autonomous engineering experiment, not a production order-processing system. Roadmap entries do not authorise implementation.
+- For project continuation, read [current status](docs/poc/status.md), [roadmap](docs/poc/roadmap.md) and [decisions](docs/decisions.md); use the repository-local `resume-project` skill for read-only orientation. Consult the [capability matrix](docs/poc/capability-matrix.md) when designing a capability. For a scoped ticket, read only relevant context and applicable architecture/governance guidance.
+- Actual code, manifests, tests, checks, permissions and maintainer-approved scope are authoritative. Report stale documentation or unavailable evidence rather than guessing. At milestone completion, suggest a concise status update with verified evidence; use `docs-sync` when that update is authorised.
+- New sessions, skills and documentation do not authorise remote writes, subscription changes, merges, dispatcher credentials, issue assignment or weakening governance.
 - Use Node.js 26 LTS and npm 11 (>=11 <12), matching package.json and CI. With nvm, run nvm install and nvm use from the repository root. Check node --version and npm --version before installation; report a missing supported runtime as a blocker rather than claiming compatibility.
 - Use strict TypeScript, Fastify JSON Schemas, and npm. Keep package-lock.json in sync with dependency changes.
 - Put HTTP validation and status handling in src/app.ts, contract schemas in src/schemas.ts, order construction in src/orders.ts, and storage behind OrderRepository.
