@@ -52,6 +52,36 @@ describe('advisory ticket assessment policy', () => {
     });
   });
 
+  it.each(
+    [
+      ['present'],
+      ['missing'],
+      ['ambiguous'],
+      null,
+      true,
+      1,
+      { value: 'present' },
+    ].map((status) => ({ status })),
+  )('rejects non-string requirement status $status', ({ status }) => {
+    const input = ticket();
+    Object.assign(input.requirements.problem!, { status });
+    expect(() => assess(input, updatedAt, 'open')).toThrow(
+      'Invalid requirement status',
+    );
+  });
+
+  it.each(
+    [['yes'], ['no'], ['unknown'], null, true, 1, { value: 'yes' }].map(
+      (status) => ({ status }),
+    ),
+  )('rejects non-string risk status $status', ({ status }) => {
+    const input = ticket();
+    Object.assign(input.riskSignals.security!, { status });
+    expect(() => assess(input, updatedAt, 'open')).toThrow(
+      'Invalid risk signal',
+    );
+  });
+
   it.each(['apiContract', 'dataLifecycle'])(
     'classifies %s as medium rather than low',
     (signal) => {

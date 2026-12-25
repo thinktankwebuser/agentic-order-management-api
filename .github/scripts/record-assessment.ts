@@ -80,7 +80,10 @@ export function assess(value: unknown, updatedAt: string, state: string) {
   for (const key of requirementKeys) {
     const finding = record(requirements[key]);
     exactKeys(finding, ['status', 'evidence']);
-    if (!['present', 'missing', 'ambiguous'].includes(String(finding.status))) {
+    if (
+      typeof finding.status !== 'string' ||
+      !['present', 'missing', 'ambiguous'].includes(finding.status)
+    ) {
       throw new Error('Invalid requirement status');
     }
     text(finding.evidence);
@@ -91,7 +94,10 @@ export function assess(value: unknown, updatedAt: string, state: string) {
   for (const key of [...highRisk, ...mediumRisk]) {
     const finding = record(signals[key]);
     exactKeys(finding, ['status', 'evidence']);
-    if (!['yes', 'no', 'unknown'].includes(String(finding.status))) {
+    if (
+      typeof finding.status !== 'string' ||
+      !['yes', 'no', 'unknown'].includes(finding.status)
+    ) {
       throw new Error('Invalid risk signal');
     }
     text(finding.evidence);
