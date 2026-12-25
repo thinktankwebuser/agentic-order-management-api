@@ -27,3 +27,23 @@ Unit tests cover order metadata, defensive copies, unknown IDs, and repository i
 `.github/workflows/copilot-setup-steps.yml` provides the single `copilot-setup-steps` job for Copilot cloud agent sessions running on GitHub Actions. A standard Ubuntu runner checks out the repository without persisted credentials, selects Node.js 26, checks npm 11, and installs locked dependencies with `npm ci`. The workflow uses read-only repository permissions and no configured secrets.
 
 Path-filtered pull request and main-push triggers validate changes to the setup workflow, package manifests, `.npmrc`, and `.nvmrc`; manual dispatch is available after the file reaches the default branch. Copilot uses the setup before Actions-backed tasks, while cloud-sandbox sessions use a separate environment. The setup job prepares dependencies and does not run `npm run verify`; the existing Verify workflow remains the required quality gate, followed by human review. A successful setup validation does not verify an actual agent task. Runtime upgrades must keep both workflows and the repository's Node/npm requirements aligned.
+
+## Advisory assessment outside the API
+
+POC 1's Ticket Assessment uses gh-aw Markdown and generated lock YAML. Only manual
+dispatch launches the read-only analysis agent. It reads the selected issue and
+repository context through two allowlisted GitHub tools; shell access and repository
+mutations are unavailable. Issue text is untrusted input. A separate fresh-checkout
+job runs `.github/scripts/record-assessment.ts` on Node 26 without installing npm
+dependencies. It validates structured findings, rechecks the issue timestamp and
+derives risk/recommendation from the [explicit assessment policy](poc/ticket-assessment.md).
+Only an Actions artifact and a fixed-format summary are produced. No model output
+authorizes work or reaches application execution.
+
+The existing npm verification includes recorder typechecks and focused policy and
+workflow boundary tests. Assessment Configuration independently recompiles with a
+checksum-pinned gh-aw release and checks generated-file drift, without inference.
+The compiled framework adds sandbox, detection, OIDC and audit infrastructure to
+Actions; it adds no API layers or application infrastructure. Authentication,
+billing and semantic assessment quality require separate manual evaluation before
+any automatic triggering or dispatcher is considered.

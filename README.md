@@ -55,7 +55,17 @@ GitHub Actions runs `npm ci` and `npm run verify` for pull requests and pushes t
 
 Setup installs dependencies; the existing Verify workflow runs `npm run verify` and remains the required correctness check before human review and merging. Setup uses read-only repository permissions, no configured secrets, and checkout without persisted credentials. Runtime upgrades must keep this workflow, CI, `.nvmrc`, and the package engine policy aligned.
 
-## Boundaries
+## Advisory ticket assessment
+
+POC 1 adds a manually dispatched [Ticket Assessment](.github/workflows/ticket-assessment.md)
+Agentic Workflow. It evaluates issue completeness, ambiguity and risk, then records
+a structured Actions artifact for maintainer review. It cannot authorize work,
+assign Copilot, post comments or change repository settings. It has not been run
+as part of implementation. See the [assessment policy and evaluation procedure](docs/poc/ticket-assessment.md)
+before any separately authorized billable evaluation. Verify remains the required
+application quality gate; assessment configuration has its own compile-only check.
+
+## Application boundaries
 
 Orders disappear on restart and are isolated per application instance. Memory use grows with created orders; this repository is for a single-process POC. Authentication, authorization, durable storage, pagination/listing, cancellation, idempotency, and deployment infrastructure are outside the current scope. Run behind an appropriate trusted boundary if exposed beyond localhost.
 

@@ -28,6 +28,14 @@ These records capture substantive project choices and their rationale, not a tra
 - Consequences: accurate documentation produces no changes. Uncertain evidence and prohibited changes stop or escalate. Workflow implementation, scheduling, credentials, activation and publication require separate explicit authorisation; this decision grants none of them. Existing governance rules remain in force.
 - Supersedes: none; supplements D09, D10 and D12.
 
+## D15 — Manual, read-only assessment before admission
+
+- Date / approval: 2026-12-26; maintainer authorised the first automated POC 1 ticket assessment implementation and PR, excluding agent execution.
+- Decision: reuse gh-aw's source/compiled workflow, allowlisted reads, custom output job and audit artifacts. Apply explicit risk policy and deterministic routing to model findings. Launch only by manual dispatch; report to an Actions artifact, with no issue mutations or dispatch authority.
+- Rationale: calibrate readiness and risk independently of implementation, authorization and assignment. Preserve the previous reference repository and omit its planning writes and upstream triage comments/labels. A model's recommendation cannot authorize work.
+- Controls and limits: see [assessment policy v1](poc/ticket-assessment.md). Repository scopes remain read-only; framework OIDC is retained. Unknown risk escalates. Authentication/budget review and billable semantic evaluation require separate authorization; local tests and compilation do not prove model quality.
+- Supersedes: none; implements a bounded part of D07/D09 and C01/C02, preserving existing governance and all later POC scopes.
+
 ## Decision record template
 
 - ID/date:
