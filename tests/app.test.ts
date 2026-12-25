@@ -109,11 +109,19 @@ describe('HTTP API', () => {
     for (const id of ['not-a-uuid', 'FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFG']) {
       const response = await app.inject(`/orders/${id}`);
       expect(response.statusCode).toBe(400);
-      expect(response.json<unknown>()).toEqual({
-        statusCode: 400,
-        error: 'Bad Request',
-        message: expect.stringMatching(/format "uuid"/),
-      });
+      const body = response.json<{
+        statusCode: number;
+        error: string;
+        message: string;
+      }>();
+      expect(Object.keys(body).sort()).toEqual([
+        'error',
+        'message',
+        'statusCode',
+      ]);
+      expect(body.statusCode).toBe(400);
+      expect(body.error).toBe('Bad Request');
+      expect(body.message).toMatch(/format "uuid"/);
     }
   });
 
