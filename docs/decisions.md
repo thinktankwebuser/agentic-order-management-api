@@ -18,6 +18,16 @@ These records capture substantive project choices and their rationale, not a tra
 | D12 | Version the POC knowledge and keep instructions concise                                         | AGENTS.md is the durable entry point; roadmap and matrix own intent/evidence; status is a short milestone handoff; live issues/PRs/checks own task state. Skills capture established procedures.                                                                                                                                                                                                |
 | D13 | Use GPT-6.1-Sol Medium for bounded local Codex preparation by default                           | Maintainer preference for cost and practical task complexity; not a benchmark result or requirement for cloud agents. Model choice remains task-specific.                                                                                                                                                                                                                                       |
 
+## D14 — Autonomous Documentation Maintenance after POC 1
+
+- Date / approval: 2026-12-25; maintainer explicitly approved POC 1B planning and these local documentation changes.
+- Decision: add POC 1B after POC 1 without renumbering or changing POCs 1–6. Require a documentation impact assessment on every coding task, accepting a reasoned no-change outcome. Adapt `docs-sync` for future scheduled evidence-based audits.
+- Alternatives: rely only on coding-task updates; copy an upstream updater unchanged; force documentation edits on every task. The chosen approach addresses residual drift while avoiding churn and preserving human authority.
+- Controls: read-only analysis, a restricted exact file allowlist, protected agent instructions and governance, separately authorised draft PR publication, no automatic merge, deterministic duplicate prevention, bounded execution and cost tracking. See the [POC 1B design and acceptance scenarios](poc/roadmap.md#poc-1b--autonomous-documentation-maintenance).
+- Evidence: GitHub's official [doc-updater implementation](https://github.com/githubnext/agentics/blob/main/workflows/doc-updater.md), inspected 2026-12-25; its current non-draft default is intentionally not adopted.
+- Consequences: accurate documentation produces no changes. Uncertain evidence and prohibited changes stop or escalate. Workflow implementation, scheduling, credentials, activation and publication require separate explicit authorisation; this decision grants none of them. Existing governance rules remain in force.
+- Supersedes: none; supplements D09, D10 and D12.
+
 ## Decision record template
 
 - ID/date:

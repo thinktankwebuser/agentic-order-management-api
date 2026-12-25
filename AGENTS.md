@@ -10,7 +10,7 @@
 - Put HTTP validation and status handling in src/app.ts, contract schemas in src/schemas.ts, order construction in src/orders.ts, and storage behind OrderRepository.
 - Add unit tests for domain/storage behavior and integration tests through Fastify inject for HTTP behavior. Close app instances after tests.
 - Run npm ci and npm run verify before reporting completion. Report actual command results and any blockers; never claim unexecuted checks passed.
-- Update README and architecture docs when behavior or design changes.
+- Every coding task must assess documentation impact against the actual diff and report affected documents or a brief evidence-based reason that no update is needed. Update README and architecture docs when behavior or design changes; do not make cosmetic or unrelated documentation edits to satisfy this assessment.
 - Do not add listing, cancellation, persistence infrastructure, cloud services, Docker, orchestration, or new layers without an explicit ticket.
 - Never commit credentials or suppress failing checks. Do not create remote repositories without explicit authorization.
 - When a ticket explicitly authorizes feature-branch publication or pull-request creation, push only the assigned feature branch to the existing remote and create or update the associated pull request within that scope. Otherwise, keep changes local and report them for review.

@@ -1,6 +1,6 @@
 # Project status — POC 1
 
-**Verified 2026-12-25 (Sydney time).** GitHub main, PR state, Actions results and repository rules were queried read-only during context-pack integration. Reconcile this snapshot with live evidence when resuming; it does not grant permission to execute roadmap work.
+**Verified 2026-12-25 (Sydney time).** GitHub main, PR state, Actions results and repository rules were queried read-only during the POC 1B planning update. Reconcile this snapshot with live evidence when resuming; it does not grant permission to execute roadmap work.
 
 Repository: [thinktankwebuser/agentic-order-management-api](https://github.com/thinktankwebuser/agentic-order-management-api). Current phase: POC 1, governed autonomous ticket execution.
 
@@ -17,7 +17,9 @@ Both preparatory PRs are merged; neither remains open. The setup workflow is now
 
 ## Current work and limits
 
-Context-pack integration is a local documentation-only change on `docs/integrate-project-context`, based on the main commit above. Commit and publication require maintainer approval under the integration instructions. See the integration delivery report for local verification results; no CI run exists for this uncommitted change.
+[PR #3](https://github.com/thinktankwebuser/agentic-order-management-api/pull/3) is open and unmerged on `docs/integrate-project-context`, based on main above. Before this POC 1B publication, its verified published head was `840b6e072fb9c25e4990723bac3733eac6e8ac84`; [Verify run 51720002492](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/51720002492) completed successfully on that exact commit. The documentation-only paths did not trigger Copilot Setup Steps.
+
+The maintainer has approved planning POC 1B — Autonomous Documentation Maintenance, after POC 1, preserving POCs 1–6. This revision updates the roadmap, capability C21, decision D14, coding-task documentation assessment and the docs-sync audit procedure on the same PR branch. The maintainer has explicitly authorised committing, pushing and updating PR #3. The earlier CI result above predates this revision; use the PR checks and publication delivery report for the new head commit and its actual verification results. No documentation audit workflow has been implemented or activated.
 
 Copilot entitlement, repository cloud-agent access, billing/usage eligibility and the effective approval policy for agent-triggered workflows have not been verified. The supplied decision records and research matrix capture planning context; their upstream research claims were not independently re-audited during this integration. Historical reports are not evidence of current account settings.
 
@@ -25,7 +27,7 @@ No Agentic Workflows orchestration, automated dispatch, independent holdout harn
 
 ## Next recommended action
 
-Review and approve the context documentation for commit and PR publication. After it reaches main, start a fresh session with `$resume-project` to validate read-only orientation against live Git/GitHub state. Subsequent entitlement checks, manual setup dispatch and the first authorised Copilot control experiment are separate tasks; do not create or assign a ticket as part of this integration.
+Review PR #3 and its verification results before a separately authorised human merge. After the reviewed context reaches main, start a fresh session with `$resume-project` to validate read-only orientation against live Git/GitHub state. Subsequent entitlement checks, manual setup dispatch and the first authorised Copilot control experiment are separate tasks; do not create or assign a ticket as part of this integration.
 
 ## Updating this handoff
 

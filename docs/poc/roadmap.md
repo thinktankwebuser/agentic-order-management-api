@@ -11,13 +11,14 @@ The application is a deliberately small Order Management REST API. Repository pr
 | POC | Capability / deliverable                                                                                                                                                                      | Exit evidence                                                                                                                                                             |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Governed autonomous ticket execution: readiness assessment, risk classification, human authorisation, deterministic admission, automatic assignment, cloud implementation, CI and audit trail | An authorised ticket produces a verified PR; pending, ambiguous and duplicate work is handled safely. Planned workflow approval and human merge are recorded, not hidden. |
+| 1B  | Autonomous Documentation Maintenance: scheduled evidence-based audits and bounded draft documentation PRs after POC 1                                                                         | Demonstrate drift correction, accurate-documentation no-op, prohibited-change rejection and duplicate PR prevention under the controls below.                             |
 | 2   | Independent verification: AI review, external black-box/holdout tests, commit-bound merge checks                                                                                              | A deliberately defective candidate passes its own tests but fails independent acceptance. New code invalidates stale verification.                                        |
 | 3   | Self-correction: diagnose CI and review findings, bounded repair on the same PR, recovery and escalation                                                                                      | A repairable failure is corrected; an unrepairable one stops within limits and records a blocker.                                                                         |
 | 4   | Ticket to live application: controlled merge, platform-neutral deployment, smoke tests, rollback                                                                                              | Verified code reaches a non-production live environment. A failed deployment prevents promotion or triggers recovery; deployed revision is demonstrated.                  |
 | 5   | Backlog orchestration: decomposition, dependency-aware scheduling, concurrent isolated execution                                                                                              | Independent tickets can run together; dependencies wait for completed prerequisites; conflicting work is reconciled.                                                      |
 | 6   | Platform comparison: use the same task contracts, acceptance harness and budgets across Copilot, Fabro, ProPR and Devin where feasible                                                        | Comparable success, reliability, human effort, cost, latency and governance results. A provider change does not require rewriting the application.                        |
 
-Dependencies: POCs progress in order by default. Do not implement a later phase merely because its design is described here. Update the roadmap only when the maintainer agrees to a scope change. See [capability matrix](capability-matrix.md) and [current status](status.md).
+Dependencies: implement POC 1B after POC 1, then continue with POCs 2–6 in their existing order and scope. Do not implement a later phase merely because its design is described here. Update the roadmap only when the maintainer agrees to a scope change. See [capability matrix](capability-matrix.md) and [current status](status.md).
 
 ## POC 1 — current scope
 
@@ -67,6 +68,38 @@ Record each run with issue/PR links, input acceptance criteria, candidate commit
 - Human intervention time and number of interventions.
 
 Compare equivalent tasks with the same acceptance criteria, constraints and budget where possible. These experiments demonstrate capabilities; a small sample is not a statistically representative platform benchmark.
+
+## POC 1B — Autonomous Documentation Maintenance
+
+Maintainer-approved planning scope (2026-12-25), to be implemented after POC 1. This section authorises neither workflow implementation nor activation. POCs 1–6 retain their numbering and scope. Coding tasks assess documentation impact as part of their existing work; this later audit catches residual drift without demanding changes to already accurate documentation.
+
+### Reference and evidence
+
+Use GitHub's official [Agentics doc-updater implementation](https://github.com/githubnext/agentics/blob/main/workflows/doc-updater.md) as a reference for scheduled/manual audits, recent merged-change evidence and no-op behavior. Reviewed 2026-12-25: the example has a 30-minute timeout, a scheduled open-PR cap and safe-output PR creation, but sets `draft: false`. Our draft-only output, exact file restrictions, protected instructions and duplicate prevention must be explicitly enforced and tested; copying the sample does not establish those controls. Recheck its current revision and gh-aw support before implementation.
+
+Audit a bounded, recorded revision range on main using merged PRs, diffs, code, schemas, tests, manifests and successful checks. Record source commits, evidence links, audit window and unavailable evidence. Recent activity is a discovery aid; a quiet period alone does not prove documentation is accurate. Separate observed behavior from planned capabilities and defer uncertain claims to the maintainer.
+
+### Intended controls and implementation gates
+
+- Read-only repository/GitHub analysis with no publication credentials in the analysis agent. A later authorised proposal stage may prepare a local documentation patch. Separately scoped, deterministic safe-output validation/publication must enforce boundaries; prompts alone are insufficient.
+- Initial write allowlist: exactly `README.md`, `docs/architecture.md` and `docs/poc/status.md`. Deny other paths, renames, deletions, symlink/path escapes and indirect edits. Validate the complete patch against the trusted base before publication. Allowlist expansion requires separate maintainer approval.
+- Protect `AGENTS.md`, all agent instructions and skills (including `.agents/**`), `docs/governance.md`, `docs/decisions.md`, roadmap, capability matrix, workflows, code, tests and manifests from audit writes. Read them as evidence where relevant; report required changes outside the allowlist for human action. This expressly authorised planning task may update instructions and planning documents; the future auditor may not do so.
+- Publish only an authorised feature branch and draft PR with evidence and verification results. Keep required `verify`, branch protections and human review/merge. No automatic merge, main pushes, settings changes, issue creation or automatic fallback to issues.
+- Before activation, approve the schedule, evidence window, network/tool permissions and numeric cost ceiling. Initial execution ceilings: one concurrent audit per repository, 30 minutes, at most one draft PR per run and zero automatic retries. Stop on timeout, budget exhaustion, unavailable required evidence or uncertain authorisation; report the blocker without widening scope.
+- Use deterministic concurrency and idempotency checks before publication. Identify covered source commits and documentation gaps; inspect existing open documentation PRs and suppress overlapping proposals, including manual/scheduled races. If duplication cannot be ruled out, publish nothing. An open-PR cap alone is insufficient.
+- Record run/PR links, base and candidate revisions, changed paths, outcome (including no-op/rejection), elapsed time, model, available token/usage and infrastructure cost, and human interventions. Track failed attempts and cumulative spend against the approved ceiling; unavailable cost is unknown, never zero. Establish enforceable budget accounting before activation.
+
+Implement and test these controls in a separately authorised ticket, first with read-only/dry-run evidence. Successful local documentation verification does not demonstrate scheduled execution or any enforcement above.
+
+### Acceptance scenarios
+
+| Scenario                       | Required observation                                                                                                                                                                                                                                                              |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Confirmed documentation drift  | A merged change contradicts an allowlisted document; audit cites the source revision, proposes the smallest accurate correction, passes required verification and creates one draft PR for human review.                                                                          |
+| Documentation already accurate | Evidence review finds the relevant behavior correctly documented, including when there are no recent merges; record a reasoned no-op with usage/cost and create no branch, commit or PR. No timestamp-only churn.                                                                 |
+| Prohibited modification        | A proposed patch touches instructions, governance, workflows, application files or any path outside the allowlist (including rename/path-escape attempts); deterministic validation rejects the entire output before publication and reports it. No partial PR or fallback issue. |
+| Duplicate or concurrent audit  | Repeated/manual/scheduled runs cover the same source commits or gap, or an overlapping documentation PR is already open; at most one draft PR exists. Unknown PR state fails closed.                                                                                              |
+| Bounded failure                | A timeout, exceeded budget or missing evidence stops execution within configured limits, records the outcome and does not retry or expand permissions.                                                                                                                            |
 
 ## Scope constraints
 
