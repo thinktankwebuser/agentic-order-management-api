@@ -32,8 +32,11 @@ Path-filtered pull request and main-push triggers validate changes to the setup 
 
 POC 1's Ticket Assessment uses gh-aw Markdown and generated lock YAML. Only manual
 dispatch launches the read-only analysis agent. It reads the selected issue and
-repository context through two allowlisted GitHub tools; shell access and repository
-mutations are unavailable. Issue text is untrusted input. A separate fresh-checkout
+repository context through one read-only MCP Script. The handler fixes the repository,
+dispatched issue and full workflow commit outside model control, permitting only
+an exact document list. Generic GitHub MCP, shell access and repository mutations
+are unavailable. The host-side handler is trusted code: only bounded GitHub GETs
+with a read-only job token are permitted; issue content cannot supply URLs or refs. Issue text is untrusted input. A separate fresh-checkout
 job runs `.github/scripts/record-assessment.ts` on Node 26 without installing npm
 dependencies. It validates structured findings, rechecks the issue timestamp and
 derives risk/recommendation from the [explicit assessment policy](poc/ticket-assessment.md).
@@ -41,9 +44,16 @@ Only an Actions artifact and a fixed-format summary are produced. No model outpu
 authorizes work or reaches application execution.
 
 The existing npm verification includes recorder typechecks and focused policy and
-workflow boundary tests. Assessment Configuration independently recompiles with a
+workflow boundary tests, including mocked execution of the actual context handler. Assessment Configuration independently recompiles with a
 checksum-pinned gh-aw release and checks generated-file drift, without inference.
 The compiled framework adds sandbox, detection, OIDC and audit infrastructure to
 Actions; it adds no API layers or application infrastructure. Authentication,
 billing and semantic assessment quality require separate manual evaluation before
 any automatic triggering or dispatcher is considered.
+
+The [first calibration review](poc/calibration-review.md) records the positive result,
+repository-scope/revision correction and material telemetry limits. Per-read refs
+in the original run are redacted; its workflow SHA is provenance, not proof of each
+read revision. The corrected reader enforces future reads in code. Live validation
+of that correction and the [negative cases](poc/negative-calibration.md) remain
+separately authorized work.

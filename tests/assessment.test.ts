@@ -252,7 +252,9 @@ describe('compiled assessment boundary', () => {
     expect(compiled).not.toContain('persist-credentials: true');
     expect(source).toContain('bash: []');
     expect(source).toContain('checkout: false');
-    expect(source).toContain('allowed: [issue_read, get_file_contents]');
+    expect(source).toContain('github: false');
+    expect(source).toContain('read-assessment-context:');
+    expect(compiled).not.toContain('ghcr.io/github/github-mcp-server');
     expect(source).not.toMatch(
       /\n\s{2}(add-comment|assign-to-agent|create-agent-session):/,
     );

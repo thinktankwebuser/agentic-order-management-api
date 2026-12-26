@@ -60,8 +60,10 @@ Setup installs dependencies; the existing Verify workflow runs `npm run verify` 
 POC 1 adds a manually dispatched [Ticket Assessment](.github/workflows/ticket-assessment.md)
 Agentic Workflow. It evaluates issue completeness, ambiguity and risk, then records
 a structured Actions artifact for maintainer review. It cannot authorize work,
-assign Copilot, post comments or change repository settings. It has not been run
-as part of implementation. See the [assessment policy and evaluation procedure](docs/poc/ticket-assessment.md)
+assign Copilot, post comments or change repository settings. The first authorized
+[manual calibration](docs/poc/calibration-review.md) matched its independent expected
+result. The context reader binds permitted issue/file reads to trusted workflow
+inputs; see the [assessment policy and evaluation procedure](docs/poc/ticket-assessment.md)
 before any separately authorized billable evaluation. Verify remains the required
 application quality gate; assessment configuration has its own compile-only check.
 

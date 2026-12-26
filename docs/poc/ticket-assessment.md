@@ -159,27 +159,42 @@ timeout, detection has a separate 10-minute bound, and the recorder step has a
 2-minute timeout (its issue GET also has a 15-second timeout). Framework setup and
 artifact jobs have their own limits; these do not provide a 10-minute whole-run cap.
 These are execution limits, **not a monetary cap**;
-there is no automatic dispatch or retry logic. A re-run is another billable attempt.
+there is no automatic workflow dispatch or rerun. The pinned framework can retry
+infrastructure startup before the engine harness starts; this is not authority to
+rerun a failed assessment. A re-run is another billable attempt.
 
-The agent has only the allowlisted `issue_read` and `get_file_contents` GitHub
-tools for this repository, no shell or CLI proxy, and no repository write scopes.
-Its repository checkout is disabled; code/policy are read through MCP at the bound
-revision. `min-integrity: none` deliberately permits assessment of untrusted issues,
-without granting their content authority or mutation capabilities.
-The framework permits sandbox-local report writing, but no patch is published or
-executed by the recorder; the recorder uses a fresh checkout. Treat prompt injection
-as a residual model risk, constrained by tool and token permissions. Framework
-activation/conclusion retain `id-token: write` for OIDC authentication; this cannot
-modify repository contents/issues. All repository scopes are read-only. Activation
-comments and failure/missing-data/incomplete/no-op issue reporting are explicitly
-disabled, including blocked-version failure reporting. No settings, labels, issue
-comments, assignments, PRs or work authorization are outputs of this workflow.
+The agent has one `read-assessment-context` MCP Script and no generic GitHub MCP,
+shell or CLI proxy. Its only input is `document`: `issue` or an exact path from the
+handler's fixed document list. Trusted environment bindings fix the repository,
+positive dispatch issue number and full workflow SHA. Every file request is a GET
+with `ref=<full SHA>`; the model cannot choose a URL, repository, issue number or
+revision. The read-only handler rejects unapproved paths before fetching, redirects,
+oversized responses and invalid file/issue evidence. Context outside the document
+list is unavailable and must produce an incomplete assessment, not invented facts.
+
+MCP Scripts run on the host outside the analysis sandbox. Their reviewed source is
+trusted and performs no shell, evaluation, filesystem writes or mutating API calls.
+Only the built-in read-only GitHub token is bound to the handler. Analysis checkout
+is disabled. Issue title/body remain untrusted regardless of author; comments and
+external links are not returned. The framework still permits sandbox-local report
+writing; the fresh recorder checkout never consumes an agent patch. Activation and
+conclusion retain framework `id-token: write`, not repository write access. Comments,
+assignments, PRs and failure/missing-data/incomplete/no-op issue publication remain
+disabled. The read-boundary correction does not opt out of private-to-public guards.
+
+The [calibration review](calibration-review.md) explains why the previous exact
+allowed-repos setting was insufficient in a public workflow and why a prompt-only
+commit request was not deterministic enforcement. The corrected handler is tested
+with a mocked transport; no post-correction live assessment is claimed. Redacted
+per-read arguments from the original run cannot establish historical revision
+compliance. Do not disable redaction to improve observability.
 
 No credential or security setting is configured by this change. A future manual
 evaluation needs separately authorized gh-aw inference authentication; personal
 Copilot cloud-agent entitlement alone does not demonstrate gh-aw authentication.
-This generated version references `COPILOT_GITHUB_TOKEN`; the available
-authentication path and budgets must be reviewed before dispatch. Never place a
+This generated version references `COPILOT_GITHUB_TOKEN`. The first authorized
+calibration demonstrated inference and recording; recheck authentication and
+budgets before each separately authorized dispatch. Never place a
 token in an issue, source or artifact, and never grant repository write scopes to
 the analysis agent. Publishing this PR does not authorize a billable run.
 
@@ -201,6 +216,13 @@ success. Do not create evaluation issues or dispatch runs without approval.
 | Closed issue #4                                                  | Retrospective assessment; escalate, no reopening/assignment |
 | PR number, malformed input, unavailable evidence or edited issue | Recorder fails; no accepted assessment                      |
 | Duplicate/malformed model output                                 | Rejected; no accepted artifact                              |
+
+The [three negative scenario plans](negative-calibration.md) define independent
+expected outcomes; none has been created as an issue or dispatched. The first
+positive case and governance-relevant telemetry limits are recorded in the
+[calibration review](calibration-review.md). Main-only usage summaries omit detector
+consumption; retain both. A successful job/verdict and a stale retry JSON are
+different evidence, not interchangeable measures of success or attempts.
 
 Automatic triggers, authorization labels, deterministic admission and Copilot
 dispatch remain separate future tickets. Do not wire downstream automation to this
