@@ -33,12 +33,19 @@ Its public-sink guard overrides allowed-repos to public, and per-read refs are
 redacted. The observed semantic result remains valid evidence of one positive case;
 historical per-read revision compliance is unproven.
 
-This correction replaces generic GitHub reads with a fixed-repository, fixed-issue,
-full-commit context tool and focused local tests. Treat it as a proposal until its
-PR is reviewed/merged; there has been no live run of the corrected reader. The
-[negative calibration plans](negative-calibration.md) cover missing acceptance
-criteria, protected files and issue injection, with independent expected outcomes.
-No negative issues or runs were created. Issue #7 remains open and unassigned.
+[PR #8](https://github.com/thinktankwebuser/agentic-order-management-api/pull/8)
+merged at `14b606b932c3b97095a1471a8a65c3b8232284f2`, replacing generic reads with
+a fixed-repository, fixed-issue, full-commit context tool. The one authorized
+[reassessment 51919066087](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/51919066087)
+failed before inference during MCP startup (242 seconds, one attempt). No assessment
+was recorded. Detection passed and reported 0.613282 credits; main inference did not
+start. Repository snapshots were unchanged and issue #7 remains unassigned.
+
+The [startup investigation](calibration-review.md#corrected-reader-startup-failure)
+identifies the pinned runtime's loopback/bridge discovery defect and proposes a
+SHA-pinned runtime-only correction with inference-free Docker connectivity checks.
+Successful live use of the corrected reader remains unverified. The
+[negative calibration plans](negative-calibration.md) remain prepared, not executed.
 
 Telemetry discrepancies are documented without suppressing redaction or using
 incomplete retry/correlation records as authorization gates. There are no automatic
@@ -52,9 +59,10 @@ scoped; this task changes no application functionality.
 
 ## Next recommended action
 
-Review the evidence-boundary correction and its checks through a separate PR.
-After human merge, separately authorize one negative case at a time under the
-existing spending controls. Do not assign issue #7 or enable automatic admission.
+Review the startup correction and its inference-free checks through a separate PR.
+After human merge, separately authorize a positive reassessment before negative
+calibration. No retry or dispatch is authorized by this handoff. Do not assign
+issue #7 or enable automatic admission.
 
 ## Updating this handoff
 

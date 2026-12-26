@@ -98,3 +98,71 @@ parser, redaction suppression or cosmetic warning fix is justified in this task.
 Review/merge the correction through required checks and human approval. Then
 separately authorize bounded negative calibration; keep issue #7 unassigned.
 Automatic triggers, admission and implementation dispatch remain out of scope.
+
+## Corrected-reader startup failure
+
+[PR #8](https://github.com/thinktankwebuser/agentic-order-management-api/pull/8)
+merged at `14b606b932c3b97095a1471a8a65c3b8232284f2`. The single authorized
+[reassessment 51919066087](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/51919066087)
+on that SHA ran `08:02:18`–`08:06:20 UTC` on 2026-12-26 (242 seconds), attempt 1.
+Activation passed; Start MCP Gateway failed with connection refused at
+`host.docker.internal:3000` / `172.17.0.1:3000`. The earlier localhost health probe
+had reported ready. Runtime evidence explicitly records `state: not_started` and
+`agent_startup_failure`; Copilot execution and the recorder were skipped. There
+were zero gateway tools/call entries, so assessment accuracy and file-read pinning
+were not evaluated. Detection passed without flags and reported 0.613282 credits
+on `claude-haiku-5.5`; no main inference started or main usage artifact was produced.
+These are telemetry figures, not billing reconciliation. Both allowances stayed
+100/40. Before/after refs, PRs, issue, settings, rules, variables, secret metadata
+and workflow permissions were unchanged. No retry was dispatched.
+
+The pinned [v1.4.8 HTTP runner](https://github.com/github/gh-aw-actions/blob/77d9990c6365a3aec005be071518ac236abafce5/setup/js/mcp_http_server_runner.cjs)
+binds loopback plus addresses Node reports on `docker0`. Its
+[start script](https://github.com/github/gh-aw-actions/blob/77d9990c6365a3aec005be071518ac236abafce5/setup/sh/start_mcp_scripts_server.sh)
+probes only localhost. Thus host readiness does not establish bridge reachability.
+The run matches [upstream issue #91396](https://github.com/github/gh-aw/issues/91396)
+and [fix #85058](https://github.com/github/gh-aw/pull/85058): Node may omit the bridge
+interface. The run does not retain a Node interface dump, so the precise interface
+discovery result cannot be reconstructed. The transport defect, rather than an
+inference, credential or handler failure, is established by the refused bridge
+connection after successful host readiness.
+
+The proposed minimum correction retains compiler v1.4.8 and uses its supported
+`--action-mode action --action-tag v1.4.9` override. The verified action tag resolves
+to `8ba78ffd7b7cacc9d571b7e78826677ffc252dfc`; its
+[start script](https://github.com/github/gh-aw-actions/blob/8ba78ffd7b7cacc9d571b7e78826677ffc252dfc/setup/sh/start_mcp_scripts_server.sh)
+discovers the gateway with Docker, exports it to the runner, and requires both
+loopback and gateway health. Its HTTP runner binds only those addresses, retaining
+API-key authentication and Origin rejection. No wildcard listener workaround,
+security opt-out, extra credentials, tool expansion, model or container upgrade is
+needed. This patch release is marked prerelease upstream. The upstream comment
+names v1.4.10 as the first fix, but direct inspection confirms the fix in the
+published v1.4.9 action tag used here; v1.4.10 is unavailable in the action tags.
+
+### Evidence-reading alternatives
+
+- The [official MCP Scripts mechanism](https://github.github.com/gh-aw/reference/mcp-scripts/)
+  already supports fixed host-side handlers and explicit per-tool credentials. Fixing
+  its transport retains the tested document-only contract and is the smallest change.
+- Generic GitHub MCP and the shared gh CLI are officially supported but expose
+  model-selected repository/ref/issue or command inputs. Their default contracts
+  do not enforce this experiment's exact boundaries; wrappers would reintroduce
+  the current custom enforcement, and agent credentials/shell access would expand.
+- [Trusted custom preparation steps](https://github.github.com/gh-aw/reference/steps-jobs/)
+  could prefetch a bounded, SHA-pinned evidence
+  bundle into the prompt or sandbox. This would remove on-demand reader startup,
+  but needs new collection, manifest/digest, size, freshness and prompt-inclusion
+  plumbing. It is a viable future alternative, not a smaller repair here. Whole
+  repository checkout alone would expose files beyond the document allowlist.
+
+### Non-inference validation
+
+Assessment Configuration adds a bounded, read-only startup check using the exact
+compiled tool manifest/shim/handler and pinned runtime. A Docker bridge client
+uses the same host-gateway mapping as MCP Gateway to verify health, authenticated
+tool discovery, missing-key and Origin rejection, and out-of-scope path rejection.
+It supplies no inference secret and only an unusable GitHub-token placeholder.
+It does not dispatch Ticket Assessment or perform successful issue/file reads.
+Local Docker is unavailable; PR CI is the Linux bridge validation environment.
+This does not prove semantic assessment quality or malicious-issue resistance.
+The existing 107 tests cover the recorder and mocked reader restrictions separately.

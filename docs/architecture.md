@@ -45,7 +45,13 @@ authorizes work or reaches application execution.
 
 The existing npm verification includes recorder typechecks and focused policy and
 workflow boundary tests, including mocked execution of the actual context handler. Assessment Configuration independently recompiles with a
-checksum-pinned gh-aw release and checks generated-file drift, without inference.
+checksum-pinned gh-aw v1.4.8 compiler and checks generated-file drift, using the
+supported action override for SHA-pinned v1.4.9 runtime scripts. This avoids changing
+model routing, containers or the reader contract to fix transport startup. A separate
+read-only job starts the actual compiled reader with that runtime and probes health,
+authentication, tool discovery and rejected paths from a Docker bridge container.
+It has no inference credential and uses an unusable API-token placeholder; it does
+not fetch issue/file evidence or dispatch an assessment.
 The compiled framework adds sandbox, detection, OIDC and audit infrastructure to
 Actions; it adds no API layers or application infrastructure. Authentication,
 billing and semantic assessment quality require separate manual evaluation before
@@ -54,6 +60,8 @@ any automatic triggering or dispatcher is considered.
 The [first calibration review](poc/calibration-review.md) records the positive result,
 repository-scope/revision correction and material telemetry limits. Per-read refs
 in the original run are redacted; its workflow SHA is provenance, not proof of each
-read revision. The corrected reader enforces future reads in code. Live validation
-of that correction and the [negative cases](poc/negative-calibration.md) remain
-separately authorized work.
+read revision. The corrected reader enforces future reads in code. The first corrected-reader reassessment failed before inference because the pinned
+runtime reported loopback readiness while the Docker bridge endpoint was unreachable. The proposed runtime correction keeps
+listeners restricted to loopback and the Docker bridge, with readiness on both.
+A successful live assessment and the [negative cases](poc/negative-calibration.md)
+remain separately authorized work.
