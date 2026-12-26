@@ -92,9 +92,9 @@ try {
       const listed = await request('tools/list', {}, headers);
       assert.equal(listed.status, 200);
       const tools = (await listed.json()).result.tools;
-      assert.deepEqual(tools.map(tool => tool.name), ['read-assessment-context']);
+      assert.deepEqual(tools.map(tool => tool.name), ['read_assessment_context']);
       const rejected = await request('tools/call', {
-        name:'read-assessment-context', arguments:{document:'../AGENTS.md'}
+        name:'read_assessment_context', arguments:{document:'../AGENTS.md'}
       }, headers);
       const result = await rejected.json();
       assert.match(JSON.stringify(result), /outside assessment scope/);
