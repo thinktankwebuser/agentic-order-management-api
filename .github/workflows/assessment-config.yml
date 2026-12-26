@@ -6,12 +6,14 @@ on:
       - '.github/workflows/ticket-assessment.*'
       - '.github/workflows/assessment-config.yml'
       - '.github/aw/**'
+      - '.github/scripts/check-assessment-startup.ts'
   push:
     branches: [main]
     paths:
       - '.github/workflows/ticket-assessment.*'
       - '.github/workflows/assessment-config.yml'
       - '.github/aw/**'
+      - '.github/scripts/check-assessment-startup.ts'
 
 permissions:
   contents: read
@@ -35,5 +37,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          "$RUNNER_TEMP/gh-aw-compiler/linux-amd64" compile ticket-assessment --no-check-update --validate
+          "$RUNNER_TEMP/gh-aw-compiler/linux-amd64" compile ticket-assessment --no-check-update --validate --action-mode action --action-tag v1.4.9
           git diff --exit-code -- .github/workflows/ticket-assessment.lock.yml .github/aw/actions-lock.json .gitattributes
+
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - uses: github/gh-aw-actions/setup@8ba78ffd7b7cacc9d571b7e78826677ffc252dfc # v1.4.9
+        with:
+          destination: ${{ runner.temp }}/gh-aw/actions
+      - name: Check MCP startup and Docker bridge connectivity (no inference)
+        run: node .github/scripts/check-assessment-startup.ts
