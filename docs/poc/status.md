@@ -76,22 +76,46 @@ permissions, variables, secret metadata and relevant repository settings. No iss
 assignment, reservation, implementation, credential provisioning or settings change
 occurred. Local main was synchronized and the working tree was clean after evaluation.
 
-The current correction branch distinguishes GitHub closing links and previous
-assignments from informational mentions, with a separate exact maintainer-confirmed
-reference digest. It has not been merged or dispatched. No issue-specific exception
-or live activation is introduced. Assessment itself remains advisory and manual.
+[PR #14](https://github.com/thinktankwebuser/agentic-order-management-api/pull/14)
+merged at `7334df19c34a17c8b1f4f9e15fc76ba65c19a1e1`. It distinguishes closing
+links and previous assignments from informational mentions through a separate
+maintainer-confirmed reference digest, without issue-specific exceptions.
+The maintainer confirmed PRs #8/#9 informational for the exact issue/main snapshot.
+
+The next authorized calibration completed on that main revision, all first attempts:
+
+- [Assessment 52098985262](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52098985262)
+  succeeded in 312 seconds: medium/proceed, workAuthorized=false. Main
+  `mai-code-2` reported 2.292380 credits; detector `claude-haiku-5.5` reported
+  0.618762, total **2.911142**, under unchanged 100/40 allowances. MCP connected;
+  12 returned documents matched the assessed commit after framework SHA redaction.
+- [Positive admission 52099715896](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52099715896)
+  succeeded in 18 seconds: eligible, dry-run-only, workAuthorized=false.
+- [Stale-evidence admission 52099827406](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52099827406)
+  failed as expected in 15 seconds at the stale-assessment guard, using assessment 52084841938. The reference guard no longer masked the intended rejection.
+
+Both assignment jobs were skipped. Before/after snapshots matched the approved
+issue, main and reference digests; no unauthorized repository mutations were
+observed. Credits are reported telemetry, not reconciled billing. Framework ledger
+states alone remain insufficient evidence of job outcome.
+
+Branch `feat/live-ticket-assignment` prepares opt-in live execution using
+the existing adapter: explicit live input, a disabled-by-default activation
+variable and a separately protected environment credential. This preparation has
+not been merged, activated or exercised live. Assessment remains advisory
+and manual; implementation of issue #7 remains pending separate authorization.
 
 POC 1B remains planning-only after POC 1; POCs 2–6 are unchanged. No application
 functionality or protected repository settings change in this increment.
 
 ## Next recommended action
 
-Review the scoped informational-reference correction and its deterministic tests.
-After merge, separately authorize a fresh assessment and admission calibration;
-the failed positive and masked stale check remain outstanding. Do not activate
-assignment until successful dry-run evidence and the separately reviewed credential,
-protected environment, budget and residual API race gates are satisfied. This
-handoff authorizes no workflow dispatch or assignment.
+Review the minimal live-assignment preparation, then authorize publication and
+human merge. Separately approve credential/environment setup, implementation spend
+and one live experiment. After merge, obtain fresh main-bound assessment and
+reference confirmation before dispatching issue #7 through admission. Existing
+100/40 assessment allowances do not authorize implementation spending. This handoff
+authorizes no credential creation, settings change, workflow dispatch or assignment.
 
 ## Updating this handoff
 

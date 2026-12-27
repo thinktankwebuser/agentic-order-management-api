@@ -9,10 +9,14 @@ maintain. Inputs identify an issue, assessment run and reviewed title/body SHA-2
 The required `authorize_revision` checkbox must explicitly be true. A label, issue
 comment, claimed approval or model response cannot authorize work.
 
-This increment is **dry-run only**. `LIVE_ASSIGNMENT = false` is a code constant;
-the active admission job has no secret reference or write permission. A separate
-assignment job is unconditionally disabled and cannot load its distinct secret. Its artifact says `workAuthorized: false`. It cannot be activated by setting
-a repository variable. No automatic issue event or billable model is introduced.
+Admission defaults to **dry-run only**. The read-only admission job has no secret
+reference or write permission; its artifact says `workAuthorized: false`. A separate
+assignment job runs only when the manual `live_assignment` input is true and the
+repository variable `LIVE_ASSIGNMENT_ENABLED` is exactly `true`. It uses the
+`copilot-assignment` environment and passes activation to the existing adapter;
+the script also requires the explicit live input. No automatic issue event or
+additional assessment model is introduced. Preparing this path does not authorize
+activation or a live dispatch.
 
 The deterministic gate requires:
 
@@ -110,8 +114,8 @@ race still applies; this does not make GitHub assignment atomic.
 
 Use GitHub Actions per-issue concurrency with cancellation disabled. Queued runs
 re-read current state; this serializes this repository's admission workflow.
-The separate assignment job and code constant are both disabled. On future activation
-it verifies a maintainer user credential and Copilot assignability through GitHub's
+The assignment job remains opt-in and inactive until separately authorized and
+configured. On live execution it verifies a maintainer user credential and Copilot assignability through GitHub's
 GraphQL `suggestedActors(capabilities: [CAN_BE_ASSIGNED])` query. The fixed repository,
 complete pagination, error-free response and unique `copilot-swe-agent` Bot with a
 nonempty ID are required; incomplete evidence fails closed. The REST assignment
@@ -153,12 +157,32 @@ permissions are a residual risk; minimize lifetime and exposure. No credential o
 environment is created by this PR. Runtime eligibility probes do not substitute
 for entitlement, budget or workflow-approval checks.
 
-Before activation, separately authorize and review credential provisioning,
-protected environment access, current API behavior, the revision-race limitation,
-spending ceilings and exactly one live experiment. Activate the separately isolated assignment job only after protecting its secret
-with an approved environment, and change the disabled code constant through a
-reviewed PR. The job revalidates all evidence before writing and retains per-issue
-concurrency and reservations.
+Before activation, separately authorize credential provisioning, protected
+environment access, spending ceilings and exactly one live experiment. Retain the
+documented API revision race and review current eligibility before execution.
+After this preparation is reviewed and merged:
+
+1. Configure `copilot-assignment` with required reviewer `thinktankwebuser`,
+   main-only deployment access and administrator bypass disabled. Allow self-review
+   for this single-maintainer POC so the maintainer can approve their own dispatch.
+2. Store the separate, short-lived `COPILOT_ASSIGNMENT_TOKEN` only in that
+   environment, never as a repository secret or assessment credential.
+3. Only after separate approval, set the repository variable
+   `LIVE_ASSIGNMENT_ENABLED=true`. Leave it absent or false otherwise.
+4. Obtain a fresh assessment on the merged main commit and review the current
+   issue and reference digests. Existing calibration authorization is dry-run only
+   and does not authorize implementation.
+5. With approval for one live experiment and its implementation spending limit,
+   manually dispatch Ticket Admission with the approved evidence,
+   `authorize_revision=true` and `live_assignment=true`. Inspect the read-only
+   admission result, then approve the environment job for that exact run.
+6. Observe the reservation, assignment, Copilot PR and required CI. Do not rerun
+   failures or ambiguous outcomes. Disable the activation variable after the
+   experiment; human review and merge remain required.
+
+No environment, credential, activation setting or live run is created by this
+preparation. The job revalidates all evidence after environment approval before
+writing and retains per-issue concurrency and reservations.
 No automatic triggering, automatic retries or credit-policy changes are approved.
 The admission workflow itself invokes no AI; a future assignment starts billable
 Copilot work and needs its own approved allowance. Existing assessment 100/40

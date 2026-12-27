@@ -72,8 +72,11 @@ three negative evaluations are recorded in [calibration results](docs/poc/calibr
 
 [Ticket Admission](.github/workflows/ticket-admission.yml) adds a separate manual,
 read-only deterministic gate with verified maintainer and issue-revision binding.
-It records dry-run decisions only; live assignment remains disabled in code, with
-no dispatch credentials loaded. See [admission design and activation boundaries](docs/poc/admission.md).
+It defaults to dry-run decisions, with no dispatch credentials loaded by the
+read-only job. A separately approved live dispatch additionally requires the
+activation variable and the protected `copilot-assignment` environment with its
+own credential. Live execution has not been authorized or activated by this change.
+See [admission design and activation boundaries](docs/poc/admission.md).
 Informational PR references require a separate maintainer-confirmed metadata digest;
 closing links, previous assignments and ambiguous references remain blocked.
 

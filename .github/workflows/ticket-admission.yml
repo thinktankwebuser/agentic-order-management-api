@@ -1,9 +1,14 @@
-name: Ticket Admission (dry run)
+name: Ticket Admission
 on:
   workflow_dispatch:
     inputs:
       authorize_revision:
-        description: Explicitly authorize this issue revision, subject to admission policy (live disabled)
+        description: Explicitly authorize this issue revision for the selected mode, subject to admission policy
+        required: true
+        default: false
+        type: boolean
+      live_assignment:
+        description: Request one live assignment (requires separate maintainer approval and activation)
         required: true
         default: false
         type: boolean
@@ -56,11 +61,11 @@ jobs:
           retention-days: 14
 
   assign:
-    # Separate authorization and reviewed code change required to activate both
-    # this job and LIVE_ASSIGNMENT. A real run ID is numeric, so this sentinel
-    # cannot match. Variables/inputs cannot enable either guard.
-    if: ${{ github.run_id == 'LIVE_ASSIGNMENT_DISABLED' }}
+    # Default remains dry-run. Activate only after separate maintainer approval,
+    # protected environment configuration and credential provisioning.
+    if: ${{ inputs.live_assignment && vars.LIVE_ASSIGNMENT_ENABLED == 'true' }}
     needs: admission
+    environment: copilot-assignment
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -70,11 +75,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
-      - name: Revalidate authorization, reserve and assign once (disabled)
+      - name: Revalidate authorization, reserve and assign once
         env:
           GH_TOKEN: ${{ github.token }}
           COPILOT_ASSIGNMENT_TOKEN: ${{ secrets.COPILOT_ASSIGNMENT_TOKEN }}
           ADMISSION_MODE: assign
+          LIVE_ASSIGNMENT_ENABLED: ${{ vars.LIVE_ASSIGNMENT_ENABLED }}
         run: node .github/scripts/admit-ticket.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
