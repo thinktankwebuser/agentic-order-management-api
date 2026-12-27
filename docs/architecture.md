@@ -78,8 +78,13 @@ using a digest bound to current issue/main and exact PR metadata. This is human
 diff review, not semantic classification by a model or a PR's own text. The
 assignment adapter re-reads this history before reserving. The separate manual Ticket Admission workflow uses only
 read permissions and per-issue concurrency; its active job never loads inference or assignment
-credentials. A separate assignment job is unconditionally disabled. Dry-run output binds the actor, digest, assessed commit and run.
-Live assignment is disabled by a code constant. An isolated, mocked one-shot
+credentials. Dry-run output binds the actor, digest, assessed commit and run.
+The separate assignment job requires an explicit live input, the exact repository
+variable `LIVE_ASSIGNMENT_ENABLED=true` and the `copilot-assignment` environment.
+Configure that environment with maintainer approval, main-only access and its own
+dispatch credential before separately authorizing activation. The code also
+requires the explicit live input and runtime activation. Both default to disabled.
+The existing one-shot
 adapter reserves the issue before any assignment attempt and retains reservations
 on uncertain outcomes. No new dependencies, application layers or automatic issue
 triggers are added. See [admission policy](poc/admission.md) for eligibility,

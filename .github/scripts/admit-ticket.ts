@@ -11,9 +11,9 @@ const { assess, issueNumber } = (await import(
 )) as typeof import('./record-assessment.js');
 
 export const repository = 'thinktankwebuser/agentic-order-management-api';
-// Activation requires a separately authorized, reviewed code change. No variable
-// or workflow input can enable writes in this increment.
-export const LIVE_ASSIGNMENT = false;
+// Only the opt-in, environment-protected assignment job receives activation.
+// The read-only admission job never receives this variable or its credential.
+export const LIVE_ASSIGNMENT = process.env.LIVE_ASSIGNMENT_ENABLED === 'true';
 export const maintainer = 'thinktankwebuser';
 type ObjectData = Record<string, unknown>;
 export function object(value: unknown): ObjectData {
@@ -500,6 +500,12 @@ async function main(): Promise<void> {
   );
   const assigning = process.env.ADMISSION_MODE === 'assign';
   requireThat(!assigning || LIVE_ASSIGNMENT, 'Live assignment disabled');
+  requireThat(
+    !assigning ||
+      inputs.live_assignment === true ||
+      inputs.live_assignment === 'true',
+    'Explicit live assignment request required',
+  );
   const actor = String(object(event.sender).login);
   requireThat(
     actor === process.env.GITHUB_ACTOR && actor === maintainer,
@@ -610,7 +616,7 @@ async function main(): Promise<void> {
   console.log(
     assigning
       ? 'Assignment confirmed; reservation retained.'
-      : 'Eligible for staged admission. Live assignment disabled; no repository writes.',
+      : 'Eligible for staged admission. Read-only decision; no repository writes.',
   );
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

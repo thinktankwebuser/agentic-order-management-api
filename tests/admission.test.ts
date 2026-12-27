@@ -565,6 +565,20 @@ describe('deterministic admission', () => {
   });
 });
 describe('one-shot assignment adapter (mock APIs only)', () => {
+  it.each([undefined, 'false', 'TRUE', 'true'])(
+    'requires exact explicit runtime activation (%s)',
+    async (value) => {
+      vi.stubEnv('LIVE_ASSIGNMENT_ENABLED', value);
+      vi.resetModules();
+      try {
+        const module = await import('../.github/scripts/admit-ticket.js');
+        expect(module.LIVE_ASSIGNMENT).toBe(value === 'true');
+      } finally {
+        vi.unstubAllEnvs();
+        vi.resetModules();
+      }
+    },
+  );
   it('performs no API calls when disabled', async () => {
     const api = vi.fn();
     await expect(assignOnce(api, fixture(), LIVE_ASSIGNMENT)).rejects.toThrow(
@@ -850,14 +864,22 @@ describe('one-shot assignment adapter (mock APIs only)', () => {
       api.mock.calls.filter((c) => c[1] === 'POST' && c[0] !== '/graphql'),
     ).toHaveLength(2);
   });
-  it('workflow cannot load credentials or activate assignments', () => {
+  it('defaults to read-only admission and isolates opt-in live assignment', () => {
     const workflow = readFileSync(
       '.github/workflows/ticket-admission.yml',
       'utf8',
     );
     expect(workflow.split('  assign:')[0]).not.toContain('secrets.');
     expect(workflow).toContain(
-      "if: ${{ github.run_id == 'LIVE_ASSIGNMENT_DISABLED' }}",
+      "if: ${{ inputs.live_assignment && vars.LIVE_ASSIGNMENT_ENABLED == 'true' }}",
+    );
+    expect(workflow).toMatch(/live_assignment:[\s\S]*?default: false/);
+    expect(workflow.split('  assign:')[0]).not.toContain(
+      'LIVE_ASSIGNMENT_ENABLED:',
+    );
+    expect(workflow).toContain('environment: copilot-assignment');
+    expect(workflow).toContain(
+      'LIVE_ASSIGNMENT_ENABLED: ${{ vars.LIVE_ASSIGNMENT_ENABLED }}',
     );
     expect(workflow).toContain(
       'COPILOT_ASSIGNMENT_TOKEN: ${{ secrets.COPILOT_ASSIGNMENT_TOKEN }}',
