@@ -22,6 +22,7 @@ The server defaults to `127.0.0.1:3000`. Set `HOST` and `PORT` to override; `POR
 | ------------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
 | `GET /health`       | `200 {"status":"ok"}`                 | —                                                                             |
 | `POST /orders`      | `201` order; `Location: /orders/{id}` | `400` invalid JSON/body, `413` body over 64 KiB, `415` unsupported media type |
+| `GET /orders`       | `200 {"orders":[...]}`                | `400` query parameters                                                        |
 | `GET /orders/:id`   | `200` order                           | `400` malformed UUID, `404` unknown UUID                                      |
 | `GET /openapi.json` | `200` generated OpenAPI document      | —                                                                             |
 
@@ -32,10 +33,13 @@ curl -i http://127.0.0.1:3000/health
 curl -i -X POST http://127.0.0.1:3000/orders \
   -H 'Content-Type: application/json' \
   -d '{"items":[{"sku":"SKU-001","quantity":2}]}'
+curl -i http://127.0.0.1:3000/orders
 curl -i http://127.0.0.1:3000/orders/REPLACE_WITH_RETURNED_UUID
 ```
 
 An order contains a generated UUID `id`, `items`, the fixed status `PENDING`, and an ISO 8601 UTC `createdAt` timestamp. UUID lookup is case-insensitive; the returned ID retains its original representation. Requests accept only `items`, with 1–100 entries. Each item has only a nonblank SKU (1–128 characters) and a positive safe integer quantity. Numeric strings, fractional quantities, and extra properties are rejected. Repeated SKUs remain separate items. No inventory or SKU lookup is performed.
+
+Listing returns all orders in the current instance in insertion order, oldest first; an empty instance returns `{"orders":[]}`. It accepts no query parameters and has no filtering, sorting options, or pagination.
 
 ## Development commands
 
@@ -82,6 +86,6 @@ closing links, previous assignments and ambiguous references remain blocked.
 
 ## Application boundaries
 
-Orders disappear on restart and are isolated per application instance. Memory use grows with created orders; this repository is for a single-process POC. Authentication, authorization, durable storage, pagination/listing, cancellation, idempotency, and deployment infrastructure are outside the current scope. Run behind an appropriate trusted boundary if exposed beyond localhost.
+Orders disappear on restart and are isolated per application instance. Memory use grows with created orders, and listing returns the entire unpaginated collection; this repository is for a single-process POC. Authentication, authorization, durable storage, pagination, cancellation, idempotency, and deployment infrastructure are outside the current scope. Run behind an appropriate trusted boundary if exposed beyond localhost.
 
 See [architecture](docs/architecture.md), [governance](docs/governance.md), and [agent instructions](AGENTS.md).

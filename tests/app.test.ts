@@ -93,11 +93,19 @@ describe('HTTP API', () => {
   ])('rejects query parameters: %s', async (url) => {
     const response = await app.inject(url);
     expect(response.statusCode).toBe(400);
-    expect(response.json<unknown>()).toMatchObject({
-      statusCode: 400,
-      error: 'Bad Request',
-      message: expect.any(String),
-    });
+    const body = response.json<{
+      statusCode: number;
+      error: string;
+      message: string;
+    }>();
+    expect(Object.keys(body).sort()).toEqual([
+      'error',
+      'message',
+      'statusCode',
+    ]);
+    expect(body.statusCode).toBe(400);
+    expect(body.error).toBe('Bad Request');
+    expect(typeof body.message).toBe('string');
   });
 
   it('retrieves the same order for every UUID casing without saving again', async () => {
@@ -310,33 +318,30 @@ describe('repository failures', () => {
     ['POST', '/orders'],
     ['GET', `/orders/${randomUUID()}`],
     ['GET', '/orders'],
-  ] as const)(
-    'returns a sanitized 500 for %s %s',
-    async (method, url) => {
-      const app = await buildApp({
-        repository: {
-          save: () => Promise.reject(new Error('private storage details')),
-          findById: () => Promise.reject(new Error('private storage details')),
-          findAll: () => Promise.reject(new Error('private storage details')),
-        },
+  ] as const)('returns a sanitized 500 for %s %s', async (method, url) => {
+    const app = await buildApp({
+      repository: {
+        save: () => Promise.reject(new Error('private storage details')),
+        findById: () => Promise.reject(new Error('private storage details')),
+        findAll: () => Promise.reject(new Error('private storage details')),
+      },
+    });
+    try {
+      const response = await app.inject({
+        method,
+        url,
+        ...(method === 'POST'
+          ? { payload: { items: [{ sku: 'SKU-1', quantity: 1 }] } }
+          : {}),
       });
-      try {
-        const response = await app.inject({
-          method,
-          url,
-          ...(method === 'POST'
-            ? { payload: { items: [{ sku: 'SKU-1', quantity: 1 }] } }
-            : {}),
-        });
-        expect(response.statusCode).toBe(500);
-        expect(response.json<unknown>()).toEqual({
-          statusCode: 500,
-          error: 'Internal Server Error',
-          message: 'An unexpected error occurred',
-        });
-      } finally {
-        await app.close();
-      }
-    },
-  );
+      expect(response.statusCode).toBe(500);
+      expect(response.json<unknown>()).toEqual({
+        statusCode: 500,
+        error: 'Internal Server Error',
+        message: 'An unexpected error occurred',
+      });
+    } finally {
+      await app.close();
+    }
+  });
 });
