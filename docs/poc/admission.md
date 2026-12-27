@@ -42,9 +42,15 @@ artifacts within their 14-day retention; missing evidence never means approval.
 Use GitHub Actions per-issue concurrency with cancellation disabled. Queued runs
 re-read current state; this serializes this repository's admission workflow.
 The separate assignment job and code constant are both disabled. On future activation
-it verifies a maintainer user credential and Copilot assignability, rechecks the
-issue and main, writes a durable reservation comment, rechecks the contract and
-then sends exactly one REST assignment request. An existing comment/reservation,
+it verifies a maintainer user credential and Copilot assignability through GitHub's
+GraphQL `suggestedActors(capabilities: [CAN_BE_ASSIGNED])` query. The fixed repository,
+complete pagination, error-free response and unique `copilot-swe-agent` Bot with a
+nonempty ID are required; incomplete evidence fails closed. The REST assignment
+payload retains its separate `copilot-swe-agent[bot]` login.
+It rechecks the issue and main, writes a durable reservation comment, then rechecks
+the contract and requires the sole comment to match the exact returned reservation
+ID, maintainer user ID/login/type and expected body before sending exactly one REST
+assignment request. Missing, edited or replaced reservations fail closed. An existing comment/reservation,
 assignee or prior assignment/linked-work event blocks subsequent admission.
 Reservations remain on success, timeout or error; never automatically delete,
 retry or recover them. Ambiguous outcomes require human reconciliation against
@@ -94,7 +100,9 @@ allowances do not authorize implementation spend.
 Deterministic tests cover eligible admission, missing/stale/invalid/blocked evidence,
 unauthorized actors, edited issues, protected/injected/incomplete findings, linked
 work, previous assignments, reservation ordering, disabled writes and ambiguous
-assignment failure without retry. APIs are mocked: these tests do not demonstrate
+assignment failure without retry, duplicate attempts after ambiguous failures,
+incomplete or invalid Copilot eligibility, and reservation identity/body tampering.
+APIs are mocked: these tests do not demonstrate
 live assignment, external concurrency or token entitlement. Canonical verification
 continues to be `npm ci` then `npm run verify` on Node 26/npm 11. Application behavior,
 assessment prompts, dependencies and repository protections are unchanged.

@@ -356,17 +356,44 @@ describe('one-shot assignment adapter (mock APIs only)', () => {
     );
     expect(api).not.toHaveBeenCalled();
   });
+  function actorsFixture() {
+    return {
+      data: {
+        repository: {
+          nameWithOwner: repository,
+          suggestedActors: {
+            nodes: [
+              { login: 'copilot-swe-agent', __typename: 'Bot', id: 'BOT_ID' },
+            ],
+            pageInfo: { hasNextPage: false },
+          },
+        },
+      },
+    };
+  }
   function apiFixture(e: Evidence) {
     let reserved = false;
-    return vi.fn((path: string, method = 'GET') =>
+    let reservationBody: unknown;
+    return vi.fn((path: string, method = 'GET', body?: unknown) =>
       Promise.resolve(
         (() => {
           if (path === '/user')
-            return { login: 'thinktankwebuser', type: 'User' };
-          if (path.endsWith('/assignees/copilot-swe-agent[bot]')) return null;
+            return { login: 'thinktankwebuser', type: 'User', id: 1234 };
+          if (path === '/graphql') return actorsFixture();
+          if (path.endsWith('/comments?per_page=100'))
+            return reserved
+              ? [
+                  {
+                    id: 999,
+                    body: reservationBody,
+                    user: { id: 1234, login: 'thinktankwebuser', type: 'User' },
+                  },
+                ]
+              : [];
           if (path.endsWith('/commits/main')) return { sha: e.mainSha };
           if (path.endsWith('/comments') && method === 'POST') {
             reserved = true;
+            reservationBody = (body as { body: string }).body;
             return { id: 999 };
           }
           if (path.endsWith('/assignees') && method === 'POST')
@@ -380,23 +407,164 @@ describe('one-shot assignment adapter (mock APIs only)', () => {
     const e = fixture(),
       api = apiFixture(e);
     await assignOnce(api, e, true);
-    const writes = api.mock.calls.filter((c) => c[1] === 'POST');
+    const writes = api.mock.calls.filter(
+      (c) => c[1] === 'POST' && c[0] !== '/graphql',
+    );
     expect(writes.map((c) => c[0])).toEqual([
       `/repos/${repository}/issues/7/comments`,
       `/repos/${repository}/issues/7/assignees`,
     ]);
   });
+  it.each<[string, unknown]>([
+    [
+      'GraphQL errors',
+      { ...actorsFixture(), errors: [{ message: 'partial failure' }] },
+    ],
+    ['missing repository', { data: { repository: null } }],
+    ['missing actors', { data: { repository: { nameWithOwner: repository } } }],
+    [
+      'missing pagination',
+      {
+        data: {
+          repository: {
+            nameWithOwner: repository,
+            suggestedActors: { nodes: [] },
+          },
+        },
+      },
+    ],
+    [
+      'wrong repository',
+      {
+        data: {
+          repository: {
+            ...actorsFixture().data.repository,
+            nameWithOwner: 'other/repo',
+          },
+        },
+      },
+    ],
+    [
+      'incomplete pagination',
+      {
+        data: {
+          repository: {
+            ...actorsFixture().data.repository,
+            suggestedActors: {
+              ...actorsFixture().data.repository.suggestedActors,
+              pageInfo: { hasNextPage: true },
+            },
+          },
+        },
+      },
+    ],
+    ...(
+      [
+        ['absent bot', []],
+        [
+          'wrong REST login',
+          [
+            {
+              login: 'copilot-swe-agent[bot]',
+              __typename: 'Bot',
+              id: 'BOT_ID',
+            },
+          ],
+        ],
+        [
+          'user impersonation',
+          [{ login: 'copilot-swe-agent', __typename: 'User', id: 'BOT_ID' }],
+        ],
+        ['missing bot ID', [{ login: 'copilot-swe-agent', __typename: 'Bot' }]],
+        ['null node', [null]],
+        [
+          'duplicate identity',
+          [
+            ...actorsFixture().data.repository.suggestedActors.nodes,
+            ...actorsFixture().data.repository.suggestedActors.nodes,
+          ],
+        ],
+      ] satisfies [string, unknown[]][]
+    ).map(([name, nodes]): [string, unknown] => [
+      name,
+      {
+        data: {
+          repository: {
+            nameWithOwner: repository,
+            suggestedActors: { nodes, pageInfo: { hasNextPage: false } },
+          },
+        },
+      },
+    ]),
+  ])('rejects eligibility evidence: %s', async (_name, response) => {
+    const e = fixture(),
+      base = apiFixture(e);
+    const api = vi.fn((path: string, method?: string, body?: unknown) =>
+      path === '/graphql'
+        ? Promise.resolve(response)
+        : base(path, method, body),
+    );
+    await expect(assignOnce(api, e, true)).rejects.toThrow();
+    expect(api.mock.calls.some(([path]) => path.includes('/comments'))).toBe(
+      false,
+    );
+    const query: unknown = expect.stringContaining(
+      'suggestedActors(capabilities: [CAN_BE_ASSIGNED], first: 100)',
+    );
+    expect(api).toHaveBeenCalledWith('/graphql', 'POST', { query });
+  });
+  it.each([
+    'missing',
+    'edited',
+    'replaced',
+    'wrong author ID',
+    'wrong author login',
+    'wrong author type',
+    'additional comment',
+  ])(
+    'rejects a %s reservation even when the issue comment count is one',
+    async (scenario) => {
+      const e = fixture(),
+        base = apiFixture(e);
+      const api = vi.fn(
+        async (path: string, method?: string, body?: unknown) => {
+          const result = await base(path, method, body);
+          if (!path.endsWith('/comments?per_page=100')) return result;
+          const comments = result as {
+            id: number;
+            body: string;
+            user: { id: number; login: string; type: string };
+          }[];
+          const comment = comments[0]!;
+          if (scenario === 'missing') return [];
+          if (scenario === 'edited') comment.body = 'Unassessed instructions';
+          if (scenario === 'replaced') comment.id = 666;
+          if (scenario === 'wrong author ID') comment.user.id = 666;
+          if (scenario === 'wrong author login') comment.user.login = 'other';
+          if (scenario === 'wrong author type') comment.user.type = 'Bot';
+          if (scenario === 'additional comment') comments.push(comment);
+          return comments;
+        },
+      );
+      await expect(assignOnce(api, e, true)).rejects.toThrow('reservation');
+      expect(api.mock.calls.some(([path]) => path.endsWith('/assignees'))).toBe(
+        false,
+      );
+    },
+  );
   it('refuses a stale issue before reserving or assigning', async () => {
     const e = fixture(),
       base = apiFixture(e);
-    const api = vi.fn(async (path: string, method?: string) => {
-      const result = await base(path, method);
+    const api = vi.fn(async (path: string, method?: string, body?: unknown) => {
+      const result = await base(path, method, body);
       return path.endsWith('/issues/7')
         ? { ...e.issue, body: 'edited' }
         : result;
     });
     await expect(assignOnce(api, e, true)).rejects.toThrow('revision');
-    expect(api.mock.calls.filter((c) => c[1] === 'POST')).toHaveLength(0);
+    expect(
+      api.mock.calls.filter((c) => c[1] === 'POST' && c[0] !== '/graphql'),
+    ).toHaveLength(0);
   });
   it('refuses an installation or wrong-user credential', async () => {
     const api = vi.fn(() =>
@@ -413,11 +581,18 @@ describe('one-shot assignment adapter (mock APIs only)', () => {
     const api = vi.fn(async (path: string, method?: string, body?: unknown) => {
       if (method === 'POST' && path.endsWith('/assignees'))
         throw new Error('timeout');
-      void body;
-      return await base(path, method);
+      return await base(path, method, body);
     });
     await expect(assignOnce(api, e, true)).rejects.toThrow('timeout');
-    expect(api.mock.calls.filter((c) => c[1] === 'POST')).toHaveLength(2);
+    expect(
+      api.mock.calls.filter((c) => c[1] === 'POST' && c[0] !== '/graphql'),
+    ).toHaveLength(2);
+    // A new invocation with even the original eligible evidence must see the
+    // durable reservation and refuse a second reservation or assignment.
+    await expect(assignOnce(api, e, true)).rejects.toThrow('reservation');
+    expect(
+      api.mock.calls.filter((c) => c[1] === 'POST' && c[0] !== '/graphql'),
+    ).toHaveLength(2);
   });
   it('workflow cannot load credentials or activate assignments', () => {
     const workflow = readFileSync(

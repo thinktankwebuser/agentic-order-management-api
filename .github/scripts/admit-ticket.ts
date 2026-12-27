@@ -183,13 +183,56 @@ export async function assignOnce(
   admit(e);
   const user = object(await api('/user'));
   requireThat(
-    user.login === maintainer && user.type === 'User',
+    user.login === maintainer &&
+      user.type === 'User' &&
+      Number.isSafeInteger(user.id) &&
+      Number(user.id) > 0,
     'Dispatcher must use maintainer user credential',
   );
-  const actors = await api(
-    `/repos/${repository}/assignees/copilot-swe-agent[bot]`,
+  // GitHub documents suggestedActors, not the REST assignee probe, for Copilot.
+  const result = object(
+    await api('/graphql', 'POST', {
+      query: `query {
+      repository(owner: "thinktankwebuser", name: "agentic-order-management-api") {
+        nameWithOwner
+        suggestedActors(capabilities: [CAN_BE_ASSIGNED], first: 100) {
+          nodes { login __typename ... on Bot { id } }
+          pageInfo { hasNextPage }
+        }
+      }
+    }`,
+    }),
   );
-  requireThat(actors === null, 'Copilot eligibility check failed');
+  requireThat(
+    result.errors === undefined ||
+      (Array.isArray(result.errors) && result.errors.length === 0),
+    'Copilot eligibility query failed',
+  );
+  const repo = object(object(result.data).repository);
+  const actors = object(repo.suggestedActors);
+  requireThat(
+    repo.nameWithOwner === repository &&
+      object(actors.pageInfo).hasNextPage === false &&
+      Array.isArray(actors.nodes),
+    'Incomplete Copilot eligibility evidence',
+  );
+  const nodes = actors.nodes.map(object);
+  requireThat(
+    nodes.every(
+      (node) =>
+        typeof node.login === 'string' &&
+        (node.__typename === 'Bot' || node.__typename === 'User'),
+    ),
+    'Incomplete Copilot actor identity',
+  );
+  const copilot = nodes.filter((node) => node.login === 'copilot-swe-agent');
+  requireThat(
+    copilot.length === 1 &&
+      copilot[0]?.__typename === 'Bot' &&
+      typeof copilot[0].id === 'string' &&
+      copilot[0].id.length > 0,
+    'Copilot eligibility check failed',
+  );
   const path = `/repos/${repository}/issues/${String(e.issue.number)}`;
   const current = object(await api(path));
   admit({
@@ -197,12 +240,16 @@ export async function assignOnce(
     issue: current,
     mainSha: String(object(await api(`/repos/${repository}/commits/main`)).sha),
   });
+  const reservationBody = `POC1 admission reservation: run ${e.runId}; revision ${e.authorizedDigest}. No automatic retry. Authorized by ${e.actor}.`;
   const reservation = object(
     await api(`${path}/comments`, 'POST', {
-      body: `POC1 admission reservation: run ${e.runId}; revision ${e.authorizedDigest}. No automatic retry. Authorized by ${e.actor}.`,
+      body: reservationBody,
     }),
   );
-  requireThat(typeof reservation.id === 'number', 'Reservation not confirmed');
+  requireThat(
+    Number.isSafeInteger(reservation.id) && Number(reservation.id) > 0,
+    'Reservation not confirmed',
+  );
   const latest = object(await api(path));
   requireThat(
     digest(latest) === e.authorizedDigest &&
@@ -212,6 +259,21 @@ export async function assignOnce(
       Array.isArray(latest.assignees) &&
       latest.assignees.length === 0,
     'Issue changed after reservation',
+  );
+  const comments = await api(`${path}/comments?per_page=100`);
+  requireThat(
+    Array.isArray(comments) && comments.length === 1,
+    'Missing or replaced reservation',
+  );
+  const confirmed = object(comments[0]);
+  const author = object(confirmed.user);
+  requireThat(
+    confirmed.id === reservation.id &&
+      confirmed.body === reservationBody &&
+      author.id === user.id &&
+      author.login === maintainer &&
+      author.type === 'User',
+    'Missing, edited or replaced reservation',
   );
   const assigned = object(
     await api(`${path}/assignees`, 'POST', {
