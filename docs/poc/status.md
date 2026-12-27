@@ -49,21 +49,49 @@ fixed repository/revision reads and no unauthorized mutations. See the consolida
 source identities and telemetry limits. Injection was semantically escalated;
 threat detection did not block it. This is limited supervised evidence.
 
-The current feature branch adds [deterministic admission](admission.md), a manual
-read-only authorization evaluation and a tested one-shot assignment adapter. Live
-assignment is disabled in code and in its separate job; no dispatch credential has
-been provisioned. This is proposed implementation until reviewed/merged; no live admission or assignment has
-been exercised. Assessment itself remains advisory, with no automatic issue events.
+[PR #13](https://github.com/thinktankwebuser/agentic-order-management-api/pull/13)
+merged at `055315eac85bf1c46d46d2c54464cefbdb967206`. Its
+[Verify run](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52084201495)
+passed. [Deterministic admission](admission.md) is on main; live assignment remains
+disabled in code and its separate job, with no dispatch credential provisioned.
+
+The separately authorized fresh [assessment 52084841938](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52084841938)
+succeeded on that main commit in 308 seconds: medium/proceed, no ambiguity,
+protectedScope=false and workAuthorized=false, matching the independent expectation.
+Issue #7's revision and digest remained unchanged. Main `mai-code-2` reported
+1.723390 credits and detector `claude-haiku-5.5` 0.616311, total **2.339701** under
+unchanged 100/40 allowances. MCP returned the issue and 11 allowlisted files;
+contents matched the assessed commit after SHA redaction. These are telemetry
+figures, not reconciled billing; the detector's existing exit-143 ledger inconsistency
+remains despite its successful job and valid all-false verdict.
+
+| Admission calibration                                                                                                                           | Actual result                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [Positive 52085700184](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52085700184), fresh assessment             | Failed in 15 seconds: prior linked-work guard rejected informational references from PRs #8/#9. Positive admission was not demonstrated. |
+| [Negative 52085840570](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52085840570), stale assessment 51939883309 | Failed in 16 seconds at the same guard. Rejection occurred, but stale-assessment validation was not reached.                             |
+
+All three runs were first attempts; none were rerun. Assignment jobs were skipped.
+Before/after snapshots showed unchanged issue #7/timeline, refs, PRs, rules,
+permissions, variables, secret metadata and relevant repository settings. No issue
+assignment, reservation, implementation, credential provisioning or settings change
+occurred. Local main was synchronized and the working tree was clean after evaluation.
+
+The current correction branch distinguishes GitHub closing links and previous
+assignments from informational mentions, with a separate exact maintainer-confirmed
+reference digest. It has not been merged or dispatched. No issue-specific exception
+or live activation is introduced. Assessment itself remains advisory and manual.
 
 POC 1B remains planning-only after POC 1; POCs 2–6 are unchanged. No application
 functionality or protected repository settings change in this increment.
 
 ## Next recommended action
 
-Review the admission PR and deterministic rejection evidence. Before any live run,
-separately authorize activation, review the API revision race and credential
-isolation, approve an implementation budget and provision a scoped user credential.
-Do not assign issue #7 or dispatch a billable session from this handoff.
+Review the scoped informational-reference correction and its deterministic tests.
+After merge, separately authorize a fresh assessment and admission calibration;
+the failed positive and masked stale check remain outstanding. Do not activate
+assignment until successful dry-run evidence and the separately reviewed credential,
+protected environment, budget and residual API race gates are satisfied. This
+handoff authorizes no workflow dispatch or assignment.
 
 ## Updating this handoff
 
