@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { InMemoryOrderRepository } from '../src/repository.js';
-import type { Order } from '../src/schemas.js';
+import { errorSchema, orderListSchema, type Order } from '../src/schemas.js';
 
 describe('HTTP API', () => {
   let app: FastifyInstance;
@@ -52,6 +52,52 @@ describe('HTTP API', () => {
     const fetched = await app.inject(`/orders/${order.id}`);
     expect(fetched.statusCode).toBe(200);
     expect(fetched.json<unknown>()).toEqual(order);
+  });
+
+  it('lists stored orders once in insertion order without changing them', async () => {
+    const empty = await app.inject('/orders');
+    expect(empty.statusCode).toBe(200);
+    expect(empty.headers['content-type']).toContain('application/json');
+    expect(empty.json<unknown>()).toEqual({ orders: [] });
+
+    const orders: Order[] = [];
+    for (const sku of ['first', 'second', 'third']) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/orders',
+        payload: { items: [{ sku, quantity: 1 }] },
+      });
+      expect(response.statusCode).toBe(201);
+      orders.push(response.json<Order>());
+    }
+
+    const save = vi.spyOn(repository, 'save');
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const response = await app.inject('/orders');
+      expect(response.statusCode).toBe(200);
+      expect(response.json<unknown>()).toEqual({ orders });
+    }
+    expect(save).not.toHaveBeenCalled();
+    for (const order of orders) {
+      expect((await app.inject(`/orders/${order.id}`)).json<unknown>()).toEqual(
+        order,
+      );
+    }
+  });
+
+  it.each([
+    '/orders?limit=1',
+    '/orders?sort=createdAt&sort=id',
+    '/orders?unknown=',
+    '/orders?__proto__=value',
+  ])('rejects query parameters: %s', async (url) => {
+    const response = await app.inject(url);
+    expect(response.statusCode).toBe(400);
+    expect(response.json<unknown>()).toMatchObject({
+      statusCode: 400,
+      error: 'Bad Request',
+      message: expect.any(String),
+    });
   });
 
   it('retrieves the same order for every UUID casing without saving again', async () => {
@@ -196,7 +242,6 @@ describe('HTTP API', () => {
   });
 
   it('does not expose reserved business routes', async () => {
-    expect((await app.inject('/orders')).statusCode).toBe(404);
     expect(
       (
         await app.inject({
@@ -224,6 +269,32 @@ describe('HTTP API', () => {
       operationId: 'createOrder',
       requestBody: { required: true },
     });
+    expect(document.paths['/orders']?.get).toMatchObject({
+      operationId: 'listOrders',
+      responses: {
+        200: {
+          content: {
+            'application/json': {
+              schema: orderListSchema,
+            },
+          },
+        },
+        400: {
+          content: {
+            'application/json': {
+              schema: errorSchema,
+            },
+          },
+        },
+        500: {
+          content: {
+            'application/json': {
+              schema: errorSchema,
+            },
+          },
+        },
+      },
+    });
     expect(document.paths['/orders/{id}']?.get).toMatchObject({
       operationId: 'getOrder',
     });
@@ -235,19 +306,24 @@ describe('HTTP API', () => {
 });
 
 describe('repository failures', () => {
-  it.each(['POST', 'GET'] as const)(
-    'returns a sanitized 500 for %s',
-    async (method) => {
+  it.each([
+    ['POST', '/orders'],
+    ['GET', `/orders/${randomUUID()}`],
+    ['GET', '/orders'],
+  ] as const)(
+    'returns a sanitized 500 for %s %s',
+    async (method, url) => {
       const app = await buildApp({
         repository: {
           save: () => Promise.reject(new Error('private storage details')),
           findById: () => Promise.reject(new Error('private storage details')),
+          findAll: () => Promise.reject(new Error('private storage details')),
         },
       });
       try {
         const response = await app.inject({
           method,
-          url: method === 'POST' ? '/orders' : `/orders/${randomUUID()}`,
+          url,
           ...(method === 'POST'
             ? { payload: { items: [{ sku: 'SKU-1', quantity: 1 }] } }
             : {}),

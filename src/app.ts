@@ -5,6 +5,8 @@ import { InMemoryOrderRepository, type OrderRepository } from './repository.js';
 import {
   createOrderSchema,
   orderSchema,
+  orderListSchema,
+  orderListQuerySchema,
   orderParamsSchema,
   errorSchema,
   type CreateOrder,
@@ -89,6 +91,22 @@ export async function buildApp(options: AppOptions = {}) {
         .header('Location', `/orders/${order.id}`)
         .send(order);
     },
+  );
+
+  app.get(
+    '/orders',
+    {
+      schema: {
+        operationId: 'listOrders',
+        querystring: orderListQuerySchema,
+        response: {
+          200: orderListSchema,
+          400: errorSchema,
+          500: errorSchema,
+        },
+      },
+    },
+    async () => ({ orders: await repository.findAll() }),
   );
 
   app.get<{ Params: OrderParams }>(
