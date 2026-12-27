@@ -1,12 +1,12 @@
 # Project status — POC 1
 
-**Verified 2026-12-26 (Sydney time).** Live GitHub main, issue/PR/check state and
+**Verified 2026-12-27 (Sydney time).** Live GitHub main, issue/PR/check state and
 repository rules were queried read-only. This snapshot does not authorize roadmap
 execution or a billable agent run.
 
 Repository: [thinktankwebuser/agentic-order-management-api](https://github.com/thinktankwebuser/agentic-order-management-api).
-Current objective: POC 1 automated ticket readiness and risk assessment, following
-the completed manual Copilot control experiment.
+Current objective: POC 1 deterministic admission and staged automated assignment,
+following completed positive and negative advisory calibrations.
 
 ## Last verified milestone
 
@@ -41,28 +41,29 @@ failed before inference during MCP startup (242 seconds, one attempt). No assess
 was recorded. Detection passed and reported 0.613282 credits; main inference did not
 start. Repository snapshots were unchanged and issue #7 remains unassigned.
 
-The [startup investigation](calibration-review.md#corrected-reader-startup-failure)
-identifies the pinned runtime's loopback/bridge discovery defect and proposes a
-SHA-pinned runtime-only correction with inference-free Docker connectivity checks.
-Successful live use of the corrected reader remains unverified. The
-[negative calibration plans](negative-calibration.md) remain prepared, not executed.
+[PR #9](https://github.com/thinktankwebuser/agentic-order-management-api/pull/9)
+merged at `a3790e232b5a66546c28a745928045f5bfaed67f`. The corrected positive
+reassessment and all three negative cases succeeded with expected semantic results,
+fixed repository/revision reads and no unauthorized mutations. See the consolidated
+[calibration evidence](calibration-results.md) for run links, costs, durations,
+source identities and telemetry limits. Injection was semantically escalated;
+threat detection did not block it. This is limited supervised evidence.
 
-Telemetry discrepancies are documented without suppressing redaction or using
-incomplete retry/correlation records as authorization gates. There are no automatic
-issue triggers, comments, authorization, admission or implementation dispatch.
-Injection resistance and negative-case quality remain unverified.
+The current feature branch adds [deterministic admission](admission.md), a manual
+read-only authorization evaluation and a tested one-shot assignment adapter. Live
+assignment is disabled in code and in its separate job; no dispatch credential has
+been provisioned. This is proposed implementation until reviewed/merged; no live admission or assignment has
+been exercised. Assessment itself remains advisory, with no automatic issue events.
 
-POC 1B remains planning-only, after POC 1. Independent holdouts, autonomous repair,
-deployment, backlog concurrency and platform comparison remain future phases. The
-OpenAPI Location header omission and other unaddressed test gaps remain separately
-scoped; this task changes no application functionality.
+POC 1B remains planning-only after POC 1; POCs 2–6 are unchanged. No application
+functionality or protected repository settings change in this increment.
 
 ## Next recommended action
 
-Review the startup correction and its inference-free checks through a separate PR.
-After human merge, separately authorize a positive reassessment before negative
-calibration. No retry or dispatch is authorized by this handoff. Do not assign
-issue #7 or enable automatic admission.
+Review the admission PR and deterministic rejection evidence. Before any live run,
+separately authorize activation, review the API revision race and credential
+isolation, approve an implementation budget and provision a scoped user credential.
+Do not assign issue #7 or dispatch a billable session from this handoff.
 
 ## Updating this handoff
 

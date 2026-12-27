@@ -61,7 +61,20 @@ The [first calibration review](poc/calibration-review.md) records the positive r
 repository-scope/revision correction and material telemetry limits. Per-read refs
 in the original run are redacted; its workflow SHA is provenance, not proof of each
 read revision. The corrected reader enforces future reads in code. The first corrected-reader reassessment failed before inference because the pinned
-runtime reported loopback readiness while the Docker bridge endpoint was unreachable. The proposed runtime correction keeps
+runtime reported loopback readiness while the Docker bridge endpoint was unreachable. The merged runtime correction keeps
 listeners restricted to loopback and the Docker bridge, with readiness on both.
-A successful live assessment and the [negative cases](poc/negative-calibration.md)
-remain separately authorized work.
+The corrected positive and three [negative calibrations](poc/calibration-results.md)
+subsequently succeeded; this is supervised evidence, not general assurance.
+
+## Deterministic admission outside analysis
+
+`.github/scripts/admit-ticket.ts` reuses the recorder policy, verifies API run and
+artifact provenance, current issue revision, maintainer identity/permission and
+bounded execution history. The separate manual Ticket Admission workflow uses only
+read permissions and per-issue concurrency; its active job never loads inference or assignment
+credentials. A separate assignment job is unconditionally disabled. Dry-run output binds the actor, digest, assessed commit and run.
+Live assignment is disabled by a code constant. An isolated, mocked one-shot
+adapter reserves the issue before any assignment attempt and retains reservations
+on uncertain outcomes. No new dependencies, application layers or automatic issue
+triggers are added. See [admission policy](poc/admission.md) for eligibility,
+credential requirements, limitations and separately authorized activation gates.

@@ -36,6 +36,14 @@ These records capture substantive project choices and their rationale, not a tra
 - Controls and limits: see [assessment policy v1](poc/ticket-assessment.md). Repository scopes remain read-only; framework OIDC is retained. Unknown risk escalates. Authentication/budget review and billable semantic evaluation require separate authorization; local tests and compilation do not prove model quality.
 - Supersedes: none; implements a bounded part of D07/D09 and C01/C02, preserving existing governance and all later POC scopes.
 
+## D16 — Revision-bound deterministic admission, disabled live assignment
+
+- Date / approval: 2026-12-27; maintainer authorized implementation and PR, excluding credentials and live assignment.
+- Decision: reuse GitHub manual dispatch identity, current collaborator permissions, Actions artifacts and per-issue concurrency. Require explicit digest/run-bound authorization in addition to a revalidated eligible assessment. Keep live writes disabled in code.
+- Rationale: model recommendations and mutable labels cannot authorize work. Reject stale main/issue revisions and unassessed comments. Use a durable reservation before a future one-shot assignment, with no retries after uncertain outcomes.
+- Controls and limits: [admission policy](poc/admission.md); separate dispatch user credential required, no credential provisioned. API compare-and-assign is not atomic; activation requires separate review and authorization. Existing human merge and protected-main policy remain intact.
+- Supersedes: none; extends D09/D15 with a staged C03 implementation, preserving POC scope.
+
 ## Decision record template
 
 - ID/date:
