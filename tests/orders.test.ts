@@ -45,4 +45,25 @@ describe('in-memory repository', () => {
     await first.save(order);
     expect(await second.findById(order.id)).toBeUndefined();
   });
+
+  it('lists orders in insertion order without exposing mutable storage', async () => {
+    const repository = new InMemoryOrderRepository();
+    expect(await repository.findAll()).toEqual([]);
+
+    const first = createOrder({ items: [{ sku: 'first', quantity: 1 }] });
+    const second = createOrder({ items: [{ sku: 'second', quantity: 2 }] });
+    await repository.save(first);
+    await repository.save(second);
+
+    const result = await repository.findAll();
+    expect(result).toEqual([first, second]);
+    result[0]!.createdAt = 'changed';
+    result[0]!.items[0]!.quantity = 99;
+    result[1]!.items.push({ sku: 'extra', quantity: 1 });
+    result.reverse();
+    result.pop();
+    expect(await repository.findAll()).toEqual([first, second]);
+    expect(await repository.findById(first.id)).toEqual(first);
+    expect(await repository.findById(second.id)).toEqual(second);
+  });
 });
