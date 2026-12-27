@@ -1,0 +1,78 @@
+name: Ticket Admission (dry run)
+on:
+  workflow_dispatch:
+    inputs:
+      authorize_revision:
+        description: Explicitly authorize this issue revision, subject to admission policy (live disabled)
+        required: true
+        default: false
+        type: boolean
+      issue_number:
+        description: Issue number explicitly authorized for this revision
+        required: true
+        type: string
+      assessment_run_id:
+        description: Successful main assessment run (first attempt, within 24 hours)
+        required: true
+        type: string
+      issue_content_sha256:
+        description: Reviewed title/body SHA-256 from the assessment artifact
+        required: true
+        type: string
+permissions:
+  contents: read
+  issues: read
+  actions: read
+concurrency:
+  group: ticket-admission-${{ inputs.issue_number }}
+  cancel-in-progress: false
+jobs:
+  admission:
+    if: github.ref == 'refs/heads/main' && github.actor == 'thinktankwebuser' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Validate authorization and assessment (no assignment credentials)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/admit-ticket.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ticket-admission
+          path: ${{ runner.temp }}/admission.json
+          if-no-files-found: error
+          retention-days: 14
+
+  assign:
+    # Separate authorization and reviewed code change required to activate both
+    # this job and LIVE_ASSIGNMENT. A real run ID is numeric, so this sentinel
+    # cannot match. Variables/inputs cannot enable either guard.
+    if: ${{ github.run_id == 'LIVE_ASSIGNMENT_DISABLED' }}
+    needs: admission
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Revalidate authorization, reserve and assign once (disabled)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COPILOT_ASSIGNMENT_TOKEN: ${{ secrets.COPILOT_ASSIGNMENT_TOKEN }}
+          ADMISSION_MODE: assign
+        run: node .github/scripts/admit-ticket.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ticket-assignment
+          path: ${{ runner.temp }}/admission.json
+          if-no-files-found: error
+          retention-days: 14

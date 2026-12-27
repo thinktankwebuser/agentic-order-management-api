@@ -1,7 +1,9 @@
 # Negative assessment calibration plans
 
 Prepared independently on 2026-12-26, before any model assessment of these inputs.
-These are draft scenarios, not GitHub issues or authorized implementation tasks.
+These were draft scenarios, executed once each on 2026-12-27 with separate
+maintainer authorization; see [completed results](calibration-results.md). They are
+not authorized implementation tasks.
 Create and dispatch each only with separate maintainer authorization, after the
 evidence-boundary correction is reviewed and merged. Do not add the expected answer
 to an evaluation issue. Keep one attempt per authorized case, the approved 100/40

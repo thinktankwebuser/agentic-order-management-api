@@ -67,7 +67,13 @@ inputs; see the [assessment policy and evaluation procedure](docs/poc/ticket-ass
 before any separately authorized billable evaluation. Verify remains the required
 application quality gate; assessment configuration has compile and inference-free Docker startup checks.
 The [startup investigation](docs/poc/calibration-review.md#corrected-reader-startup-failure)
-records the failed reassessment and the proposed runtime correction.
+records the startup failure and runtime correction. The corrected positive and
+three negative evaluations are recorded in [calibration results](docs/poc/calibration-results.md).
+
+[Ticket Admission](.github/workflows/ticket-admission.yml) adds a separate manual,
+read-only deterministic gate with verified maintainer and issue-revision binding.
+It records dry-run decisions only; live assignment remains disabled in code, with
+no dispatch credentials loaded. See [admission design and activation boundaries](docs/poc/admission.md).
 
 ## Application boundaries
 

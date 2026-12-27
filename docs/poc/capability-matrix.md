@@ -53,9 +53,10 @@ OpenAI's [Agents SDK maintenance practices](https://developers.openai.com/blog/s
 ## POC 1 assessment evidence boundary
 
 C01/C02 now have a [manual assessment implementation and policy](ticket-assessment.md),
-with deterministic report validation and routing tests. This is configuration/local
-verification evidence until a separately authorised agent evaluation is recorded;
-it does not demonstrate semantic triage quality, automatic triggering or C03 admission/assignment.
+with deterministic report validation and routing tests. The [completed supervised calibrations](calibration-results.md) provide limited positive
+and negative semantic evidence. [C03 admission](admission.md) now has a staged deterministic
+implementation and mocked assignment tests, with live assignment disabled. Neither
+automatic triggering nor end-to-end automated execution has been demonstrated.
 
 ## POC 1B evidence boundary
 
