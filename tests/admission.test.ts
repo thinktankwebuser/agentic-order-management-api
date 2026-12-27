@@ -6,6 +6,8 @@ import {
   digest,
   LIVE_ASSIGNMENT,
   repository,
+  readExecutionHistory,
+  referenceReview,
   type Evidence,
 } from '../.github/scripts/admit-ticket.js';
 import { assess } from '../.github/scripts/record-assessment.js';
@@ -94,6 +96,220 @@ function fixture(): Evidence {
     },
   };
 }
+function referenceFixture(number = 8) {
+  return {
+    __typename: 'CrossReferencedEvent',
+    id: `event-${number}`,
+    isCrossRepository: false,
+    willCloseTarget: false,
+    source: {
+      __typename: 'PullRequest',
+      id: `pr-${number}`,
+      number,
+      url: `https://github.com/${repository}/pull/${number}`,
+      repository: { nameWithOwner: repository },
+      title: 'Calibration infrastructure',
+      body: 'Records assessment evidence.',
+      state: 'MERGED',
+      updatedAt: '2026-12-27T05:00:00Z',
+      headRefOid: 'b'.repeat(40),
+      author: { login: 'thinktankwebuser', __typename: 'User' },
+      closingIssuesReferences: {
+        nodes: [] as unknown[],
+        pageInfo: { hasNextPage: false },
+      },
+    },
+  };
+}
+function historyFixture(nodes: unknown[] = []) {
+  return {
+    data: {
+      repository: {
+        nameWithOwner: repository,
+        issue: {
+          number: 7,
+          url: `https://github.com/${repository}/issues/7`,
+          timelineItems: { nodes, pageInfo: { hasNextPage: false } },
+        },
+      },
+    },
+  };
+}
+describe('informational reference review', () => {
+  it('uses a stable reference order for the review digest', () => {
+    const e = fixture();
+    e.timeline = [referenceFixture(9), referenceFixture(8)];
+    const first = referenceReview(e);
+    e.timeline.reverse();
+    expect(referenceReview(e)).toEqual(first);
+  });
+  it('rejects duplicate reference identities', () => {
+    const e = fixture();
+    e.timeline = [referenceFixture(), referenceFixture()];
+    expect(() => referenceReview(e)).toThrow('Duplicate reference evidence');
+  });
+  it('requires exact maintainer confirmation for informational PRs like #8 and #9', () => {
+    const e = fixture();
+    e.timeline = [referenceFixture(8), referenceFixture(9)];
+    expect(() => admit(e)).toThrow(
+      'Explicit informational-reference review required',
+    );
+    e.informationalReferencesSha256 = referenceReview(e).sha256;
+    expect(admit(e)).toMatchObject({
+      eligible: true,
+      liveAssignmentEnabled: false,
+      informationalReferenceReview: {
+        references: [{ number: 8 }, { number: 9 }],
+      },
+    });
+    e.actor = 'attacker';
+    expect(() => admit(e)).toThrow('Verified maintainer');
+  });
+  it('does not special-case the assessed issue number', () => {
+    const e = fixture();
+    e.issue.number = 42;
+    e.report.issueNumber = 42;
+    e.report.issueUrl = `https://github.com/${repository}/issues/42`;
+    e.timeline = [referenceFixture(20)];
+    e.informationalReferencesSha256 = referenceReview(e).sha256;
+    expect(admit(e).issueNumber).toBe(42);
+  });
+  it('does not infer that an unlinked implementation PR is informational', () => {
+    const e = fixture(),
+      ref = referenceFixture();
+    ref.source.title = 'Implement the requested enhancement';
+    e.timeline = [ref];
+    expect(() => admit(e)).toThrow('Explicit informational-reference review');
+  });
+  it.each(['OPEN', 'CLOSED', 'MERGED'])(
+    'rejects genuine closing PRs in state %s even with confirmation',
+    (state) => {
+      const e = fixture(),
+        ref = referenceFixture();
+      e.timeline = [ref];
+      e.informationalReferencesSha256 = referenceReview(e).sha256;
+      ref.source.state = state;
+      ref.willCloseTarget = true;
+      expect(() => admit(e)).toThrow('Closing');
+    },
+  );
+  it('rejects closing-issue metadata independently of willCloseTarget', () => {
+    const e = fixture(),
+      ref = referenceFixture();
+    e.timeline = [ref];
+    e.informationalReferencesSha256 = referenceReview(e).sha256;
+    ref.source.closingIssuesReferences.nodes = [
+      { number: 7, repository: { nameWithOwner: repository } },
+    ];
+    expect(() => admit(e)).toThrow('Linked implementation PR');
+  });
+  it.each(['AssignedEvent', 'ConnectedEvent'])(
+    'never overrides prior %s',
+    (__typename) => {
+      const e = fixture();
+      e.timeline = [referenceFixture()];
+      e.informationalReferencesSha256 = referenceReview(e).sha256;
+      e.timeline.push({ __typename });
+      expect(() => admit(e)).toThrow('Previous execution or linked work');
+    },
+  );
+  it.each([
+    'missing closure flag',
+    'cross repository',
+    'open PR',
+    'closed PR',
+    'bot PR',
+    'issue source',
+    'partial closing links',
+    'missing source',
+    'missing author',
+    'null closing target',
+  ])('fails closed for %s', (scenario) => {
+    const e = fixture(),
+      ref = referenceFixture();
+    e.timeline = [ref];
+    e.informationalReferencesSha256 = referenceReview(e).sha256;
+    if (scenario === 'missing closure flag')
+      delete (ref as Record<string, unknown>).willCloseTarget;
+    if (scenario === 'cross repository') ref.isCrossRepository = true;
+    if (scenario === 'open PR') ref.source.state = 'OPEN';
+    if (scenario === 'closed PR') ref.source.state = 'CLOSED';
+    if (scenario === 'bot PR') ref.source.author.__typename = 'Bot';
+    if (scenario === 'issue source') ref.source.__typename = 'Issue';
+    if (scenario === 'partial closing links')
+      ref.source.closingIssuesReferences.pageInfo.hasNextPage = true;
+    if (scenario === 'missing source')
+      delete (ref as Record<string, unknown>).source;
+    if (scenario === 'missing author')
+      delete (ref.source as Record<string, unknown>).author;
+    if (scenario === 'null closing target')
+      ref.source.closingIssuesReferences.nodes = [null];
+    expect(() => admit(e)).toThrow();
+  });
+  it.each([
+    'head',
+    'body',
+    'title',
+    'updatedAt',
+    'new reference',
+    'issue revision',
+    'main revision',
+    'removed reference',
+  ])('invalidates confirmation after changed %s', (scenario) => {
+    const e = fixture(),
+      ref = referenceFixture();
+    e.timeline = [ref];
+    e.informationalReferencesSha256 = referenceReview(e).sha256;
+    if (scenario === 'head') ref.source.headRefOid = 'c'.repeat(40);
+    if (scenario === 'body') ref.source.body = 'Changed meaning';
+    if (scenario === 'title') ref.source.title = 'Changed title';
+    if (scenario === 'updatedAt') ref.source.updatedAt = '2026-12-27T06:00:00Z';
+    if (scenario === 'new reference') e.timeline.push(referenceFixture(9));
+    if (scenario === 'issue revision') e.issue.body = 'Changed issue';
+    if (scenario === 'main revision') e.mainSha = 'c'.repeat(40);
+    if (scenario === 'removed reference') e.timeline = [];
+    expect(() => admit(e)).toThrow('informational-reference review');
+  });
+  it('rejects GraphQL errors and incomplete or mismatched history', async () => {
+    const good = historyFixture([referenceFixture()]);
+    const api = vi.fn().mockResolvedValue(good);
+    expect(await readExecutionHistory(api, 7)).toEqual([referenceFixture()]);
+    expect(api.mock.calls[0]?.[2]).toMatchObject({ variables: { number: 7 } });
+    for (const response of [
+      { ...good, errors: [{ message: 'partial result' }] },
+      { data: { repository: null } },
+      historyFixture([null]),
+      {
+        data: {
+          repository: { ...good.data.repository, nameWithOwner: 'other/repo' },
+        },
+      },
+      {
+        data: {
+          repository: {
+            ...good.data.repository,
+            issue: { ...good.data.repository.issue, number: 8 },
+          },
+        },
+      },
+      {
+        data: {
+          repository: {
+            ...good.data.repository,
+            issue: {
+              ...good.data.repository.issue,
+              timelineItems: { nodes: [], pageInfo: { hasNextPage: true } },
+            },
+          },
+        },
+      },
+    ]) {
+      await expect(
+        readExecutionHistory(vi.fn().mockResolvedValue(response), 7),
+      ).rejects.toThrow();
+    }
+  });
+});
 describe('deterministic admission', () => {
   it('admits a verified revision-bound authorization without enabling live work', () => {
     expect(admit(fixture())).toMatchObject({
@@ -379,7 +595,10 @@ describe('one-shot assignment adapter (mock APIs only)', () => {
         (() => {
           if (path === '/user')
             return { login: 'thinktankwebuser', type: 'User', id: 1234 };
-          if (path === '/graphql') return actorsFixture();
+          if (path === '/graphql')
+            return (body as { query: string }).query.includes('timelineItems')
+              ? historyFixture(e.timeline)
+              : actorsFixture();
           if (path.endsWith('/comments?per_page=100'))
             return reserved
               ? [
@@ -566,6 +785,43 @@ describe('one-shot assignment adapter (mock APIs only)', () => {
       api.mock.calls.filter((c) => c[1] === 'POST' && c[0] !== '/graphql'),
     ).toHaveLength(0);
   });
+  it.each(['previous agent assignment', 'changed informational PR'])(
+    'rechecks %s before reservation',
+    async (scenario) => {
+      const e = fixture();
+      if (scenario === 'changed informational PR') {
+        e.timeline = [referenceFixture()];
+        e.informationalReferencesSha256 = referenceReview(e).sha256;
+      }
+      const base = apiFixture(e);
+      const api = vi.fn((path: string, method?: string, body?: unknown) => {
+        if (
+          path === '/graphql' &&
+          (body as { query: string }).query.includes('timelineItems')
+        ) {
+          const ref = referenceFixture();
+          ref.source.body = 'Changed after authorization';
+          return Promise.resolve(
+            historyFixture(
+              scenario === 'previous agent assignment'
+                ? [
+                    {
+                      __typename: 'AssignedEvent',
+                      id: 'previous-agent-assignment',
+                    },
+                  ]
+                : [ref],
+            ),
+          );
+        }
+        return base(path, method, body);
+      });
+      await expect(assignOnce(api, e, true)).rejects.toThrow();
+      expect(
+        api.mock.calls.filter((c) => c[1] === 'POST' && c[0] !== '/graphql'),
+      ).toHaveLength(0);
+    },
+  );
   it('refuses an installation or wrong-user credential', async () => {
     const api = vi.fn(() =>
       Promise.resolve({ login: 'app[bot]', type: 'Bot' }),

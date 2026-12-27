@@ -18,9 +18,10 @@ The deterministic gate requires:
 
 - A first-attempt manual dispatch on current main by the verified maintainer.
 - An open, unlocked issue, no assignees, no comments and no prior assignment or
-  linked-work events in the complete bounded timeline. Comments are excluded from
+  implementation links in complete bounded history. Informational references need
+  the separate exact confirmation below. Comments are excluded from
   assessment but Copilot receives them; reject rather than silently admitting
-  unassessed instructions. A timeline reaching 100 entries requires human review.
+  unassessed instructions. Incomplete pagination requires human review.
 - One unexpired `ticket-assessment` artifact from the exact repository's successful,
   completed, first-attempt manual Ticket Assessment run on current main. No caller
   artifact path, workflow choice or cross-repository lookup. Missing reports and
@@ -37,6 +38,74 @@ The structured admission artifact binds the actor, issue revision, assessed comm
 and run. Errors fail the job without publishing an eligible decision. Download
 artifacts within their 14-day retention; missing evidence never means approval.
 
+## Informational references versus implementation
+
+The first dry-run calibration failed because REST `cross-referenced` events for
+calibration PRs #8/#9 were treated as implementation. A mention alone is insufficient
+evidence of implementation, but also insufficient evidence that work is absent.
+No issue or PR number is exempted by policy.
+
+Use GitHub's [CrossReferencedEvent metadata](https://docs.github.com/en/graphql/reference/issues#crossreferencedevent)
+and [PullRequest closingIssuesReferences](https://docs.github.com/en/graphql/reference/objects#pullrequest),
+not keyword parsing, labels or model judgement. The fixed-repository query retrieves
+all assignment, connection and cross-reference events, up to 100, rejecting errors,
+null evidence, wrong issue/repository and additional pages. Closing-target lists
+must also be complete. `willCloseTarget` alone is insufficient: a merged PR can
+report false while retaining a closing-issue relationship (observed for control PR #5).
+
+- Any prior `AssignedEvent` or `ConnectedEvent` remains an unconditional rejection,
+  including removed assignments or disconnected work. Confirmation cannot override it.
+- Closing links in either `willCloseTarget` or `closingIssuesReferences` reject.
+- Cross-repository references, non-PR sources, open or closed-unmerged PRs, non-user
+  authors and incomplete metadata remain ambiguous and reject. They require human
+  reconciliation outside admission, not a checkbox override.
+- A merged, human-authored, same-repository PR with no closing link is **eligible
+  for review**, not automatically informational. The maintainer must inspect its diff
+  and history, confirm it is contextual only and contains no implementation or prior
+  execution of the assessed ticket, and supply `informational_references_sha256`.
+  A non-closing implementation PR must never be confirmed informational. GitHub
+  metadata cannot determine the semantic purpose of arbitrary changes; that decision
+  remains explicit human responsibility. Without this confirmation, reject.
+
+Prepare the snapshot using exported `readExecutionHistory` with a read-only GitHub
+API adapter and `referenceReview` with the current issue and main SHA. Review every
+returned PR at its `headRefOid`, including its closing links, before copying the
+returned `sha256` into the manual dispatch. An eligible snapshot is not itself a
+confirmation. Do not dispatch workflows merely to obtain the digest. The existing
+verified maintainer identity/permission and explicit revision-authorization checks
+also apply; issue content, labels and comments cannot supply this confirmation.
+
+For example, from the repository root with an authenticated read-capable `gh`
+session, inspect a snapshot locally without starting Actions or inference:
+
+```sh
+ISSUE_NUMBER=REPLACE_WITH_NUMBER node --input-type=module <<'JS'
+import { execFileSync } from 'node:child_process';
+import { readExecutionHistory, referenceReview, repository } from './.github/scripts/admit-ticket.ts';
+const number = Number(process.env.ISSUE_NUMBER);
+if (!Number.isSafeInteger(number) || number <= 0) throw new Error('Invalid issue number');
+const api = async (path, method = 'GET', body) => JSON.parse(execFileSync('gh',
+  ['api', path, '--method', method, ...(body === undefined ? [] : ['--input', '-'])],
+  { encoding: 'utf8', ...(body === undefined ? {} : { input: JSON.stringify(body) }) }));
+const issue = await api(`/repos/${repository}/issues/${number}`);
+const main = await api(`/repos/${repository}/commits/main`);
+const timeline = await readExecutionHistory(api, number);
+console.log(JSON.stringify(referenceReview({ issue, mainSha: main.sha, timeline }), null, 2));
+JS
+```
+
+Inspect each returned PR diff separately. Running this read-only command supplies
+neither the maintainer's semantic confirmation nor authorization for a workflow.
+
+The digest binds the repository, issue number/title/body digest, main commit and
+complete sorted reference snapshot: event/PR IDs, PR number/URL, head SHA, updated
+timestamp, author, title/body hashes and closing targets. Any change invalidates
+confirmation, including adding/removing a reference. Leave the input empty when
+there are no references. Eligible artifacts record the reviewed snapshot and digest
+for audit; title/body contents are hashed rather than copied into the output.
+The adapter refreshes history before reservation. The existing final-read/write
+race still applies; this does not make GitHub assignment atomic.
+
 ## Duplicate prevention and one-shot adapter
 
 Use GitHub Actions per-issue concurrency with cancellation disabled. Queued runs
@@ -51,7 +120,7 @@ It rechecks the issue and main, writes a durable reservation comment, then reche
 the contract and requires the sole comment to match the exact returned reservation
 ID, maintainer user ID/login/type and expected body before sending exactly one REST
 assignment request. Missing, edited or replaced reservations fail closed. An existing comment/reservation,
-assignee or prior assignment/linked-work event blocks subsequent admission.
+assignee or prior assignment/implementation-link event blocks subsequent admission.
 Reservations remain on success, timeout or error; never automatically delete,
 retry or recover them. Ambiguous outcomes require human reconciliation against
 Actions, issue history and Copilot sessions. A fresh workflow run cannot simply
@@ -102,6 +171,10 @@ unauthorized actors, edited issues, protected/injected/incomplete findings, link
 work, previous assignments, reservation ordering, disabled writes and ambiguous
 assignment failure without retry, duplicate attempts after ambiguous failures,
 incomplete or invalid Copilot eligibility, and reservation identity/body tampering.
+Reference tests cover confirmed informational mentions, closing implementation PRs,
+ambiguous sources, previous agent assignments, stale confirmations and incomplete
+GraphQL evidence. Read-only queries against issues #7 and #4 verified the schema and
+real informational/implementation metadata; no workflow dispatch is part of this correction.
 APIs are mocked: these tests do not demonstrate
 live assignment, external concurrency or token entitlement. Canonical verification
 continues to be `npm ci` then `npm run verify` on Node 26/npm 11. Application behavior,

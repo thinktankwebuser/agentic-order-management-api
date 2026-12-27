@@ -70,7 +70,13 @@ subsequently succeeded; this is supervised evidence, not general assurance.
 
 `.github/scripts/admit-ticket.ts` reuses the recorder policy, verifies API run and
 artifact provenance, current issue revision, maintainer identity/permission and
-bounded execution history. The separate manual Ticket Admission workflow uses only
+bounded execution history. A fixed-repository GraphQL query reads assignment,
+connection and cross-reference events with complete bounded pagination. Closing
+links and prior execution are blocked. Only merged, human-authored, non-closing
+same-repository references can be confirmed informational by the verified maintainer,
+using a digest bound to current issue/main and exact PR metadata. This is human
+diff review, not semantic classification by a model or a PR's own text. The
+assignment adapter re-reads this history before reserving. The separate manual Ticket Admission workflow uses only
 read permissions and per-issue concurrency; its active job never loads inference or assignment
 credentials. A separate assignment job is unconditionally disabled. Dry-run output binds the actor, digest, assessed commit and run.
 Live assignment is disabled by a code constant. An isolated, mocked one-shot

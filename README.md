@@ -74,6 +74,8 @@ three negative evaluations are recorded in [calibration results](docs/poc/calibr
 read-only deterministic gate with verified maintainer and issue-revision binding.
 It records dry-run decisions only; live assignment remains disabled in code, with
 no dispatch credentials loaded. See [admission design and activation boundaries](docs/poc/admission.md).
+Informational PR references require a separate maintainer-confirmed metadata digest;
+closing links, previous assignments and ambiguous references remain blocked.
 
 ## Application boundaries
 

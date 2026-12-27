@@ -19,9 +19,15 @@ on:
         description: Reviewed title/body SHA-256 from the assessment artifact
         required: true
         type: string
+      informational_references_sha256:
+        description: Confirm exact referenceReview digest after inspecting PR diffs as informational only; empty if no references
+        required: false
+        default: ''
+        type: string
 permissions:
   contents: read
   issues: read
+  pull-requests: read
   actions: read
 concurrency:
   group: ticket-admission-${{ inputs.issue_number }}

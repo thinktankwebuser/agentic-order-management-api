@@ -48,6 +48,163 @@ export interface Evidence {
   runId: string;
   now: number;
   timeline: ObjectData[];
+  informationalReferencesSha256?: string;
+}
+/** GitHub closing links are implementation evidence. Non-closing mentions are
+ * not proof of either implementation or its absence: require human diff review. */
+export function referenceReview(
+  e: Pick<Evidence, 'timeline' | 'issue' | 'mainSha'>,
+) {
+  const references = e.timeline
+    .map((event) => {
+      requireThat(
+        event.__typename === 'CrossReferencedEvent',
+        'Previous execution or linked work requires human review',
+      );
+      requireThat(
+        typeof event.id === 'string' &&
+          event.id.length > 0 &&
+          event.isCrossRepository === false &&
+          event.willCloseTarget === false,
+        'Closing, cross-repository or ambiguous reference',
+      );
+      const source = object(event.source);
+      const author = object(source.author);
+      const closing = object(source.closingIssuesReferences);
+      requireThat(
+        source.__typename === 'PullRequest' &&
+          object(source.repository).nameWithOwner === repository &&
+          typeof source.id === 'string' &&
+          source.id.length > 0 &&
+          Number.isSafeInteger(source.number) &&
+          Number(source.number) > 0 &&
+          source.url ===
+            `https://github.com/${repository}/pull/${String(source.number)}` &&
+          source.state === 'MERGED' &&
+          typeof source.headRefOid === 'string' &&
+          /^[a-f0-9]{40}$/.test(source.headRefOid) &&
+          typeof source.updatedAt === 'string' &&
+          Number.isFinite(Date.parse(source.updatedAt)) &&
+          typeof source.title === 'string' &&
+          typeof source.body === 'string' &&
+          author.__typename === 'User' &&
+          typeof author.login === 'string' &&
+          author.login.length > 0 &&
+          object(closing.pageInfo).hasNextPage === false &&
+          Array.isArray(closing.nodes),
+        'Unresolved, agent-authored or incomplete reference requires human review',
+      );
+      const targets = closing.nodes.map((node) => {
+        const target = object(node);
+        const name = object(target.repository).nameWithOwner;
+        requireThat(
+          typeof name === 'string' &&
+            Number.isSafeInteger(target.number) &&
+            Number(target.number) > 0,
+          'Incomplete closing-link evidence',
+        );
+        requireThat(
+          name !== repository || target.number !== e.issue.number,
+          'Linked implementation PR requires human review',
+        );
+        return { repository: name, number: target.number };
+      });
+      return {
+        eventId: event.id,
+        id: source.id,
+        number: source.number,
+        url: source.url,
+        state: source.state,
+        headRefOid: source.headRefOid,
+        updatedAt: source.updatedAt,
+        author: author.login,
+        titleSha256: createHash('sha256').update(source.title).digest('hex'),
+        bodySha256: createHash('sha256').update(source.body).digest('hex'),
+        closingIssues: targets,
+      };
+    })
+    .sort((a, b) =>
+      a.eventId < b.eventId ? -1 : a.eventId > b.eventId ? 1 : 0,
+    );
+  requireThat(
+    new Set(references.map((r) => r.eventId)).size === references.length,
+    'Duplicate reference evidence',
+  );
+  const sha256 =
+    references.length === 0
+      ? ''
+      : createHash('sha256')
+          .update(
+            JSON.stringify({
+              repository,
+              issueNumber: e.issue.number,
+              issueContentSha256: digest(e.issue),
+              sourceSha: e.mainSha,
+              references,
+            }),
+          )
+          .digest('hex');
+  return { sha256, references };
+}
+
+/** Read complete, bounded execution/link history; never infer closure from prose. */
+export async function readExecutionHistory(
+  api: Api,
+  number: number,
+): Promise<ObjectData[]> {
+  const result = object(
+    await api('/graphql', 'POST', {
+      query: `query($number: Int!) {
+      repository(owner: "thinktankwebuser", name: "agentic-order-management-api") {
+        nameWithOwner
+        issue(number: $number) {
+          number url
+          timelineItems(first: 100, itemTypes: [ASSIGNED_EVENT, CONNECTED_EVENT, CROSS_REFERENCED_EVENT]) {
+            pageInfo { hasNextPage }
+            nodes {
+              __typename
+              ... on AssignedEvent { id }
+              ... on ConnectedEvent { id }
+              ... on CrossReferencedEvent {
+                id isCrossRepository willCloseTarget
+                source {
+                  __typename
+                  ... on PullRequest {
+                    id number url title body updatedAt state headRefOid
+                    author { login __typename }
+                    repository { nameWithOwner }
+                    closingIssuesReferences(first: 100) {
+                      pageInfo { hasNextPage }
+                      nodes { number repository { nameWithOwner } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }`,
+      variables: { number },
+    }),
+  );
+  requireThat(
+    result.errors === undefined ||
+      (Array.isArray(result.errors) && result.errors.length === 0),
+    'Execution history query failed',
+  );
+  const repo = object(object(result.data).repository);
+  const issue = object(repo.issue);
+  const timeline = object(issue.timelineItems);
+  requireThat(
+    repo.nameWithOwner === repository &&
+      issue.number === number &&
+      issue.url === `https://github.com/${repository}/issues/${number}` &&
+      object(timeline.pageInfo).hasNextPage === false &&
+      Array.isArray(timeline.nodes),
+    'Incomplete or wrong execution history',
+  );
+  return timeline.nodes.map(object);
 }
 /** All API evidence is obtained outside the model. Authorization is the explicit
  * authenticated manual dispatch, never an issue label, comment or model claim. */
@@ -83,11 +240,10 @@ export function admit(e: Evidence) {
     Array.isArray(i.assignees) && i.assignees.length === 0 && i.comments === 0,
     'Existing assignment, reservation or unassessed comments',
   );
+  const review = referenceReview(e);
   requireThat(
-    !e.timeline.some((t) =>
-      ['assigned', 'cross-referenced', 'connected'].includes(String(t.event)),
-    ),
-    'Previous execution or linked work requires human review',
+    (e.informationalReferencesSha256 ?? '') === review.sha256,
+    `Explicit informational-reference review required; expected SHA-256: ${review.sha256}`,
   );
   requireThat(
     /^[a-f0-9]{64}$/.test(e.authorizedDigest) &&
@@ -164,6 +320,7 @@ export function admit(e: Evidence) {
     authorizedBy: e.actor,
     eligible: true,
     liveAssignmentEnabled: LIVE_ASSIGNMENT,
+    informationalReferenceReview: review,
   };
 }
 
@@ -239,6 +396,7 @@ export async function assignOnce(
     ...e,
     issue: current,
     mainSha: String(object(await api(`/repos/${repository}/commits/main`)).sha),
+    timeline: await readExecutionHistory(api, Number(e.issue.number)),
   });
   const reservationBody = `POC1 admission reservation: run ${e.runId}; revision ${e.authorizedDigest}. No automatic retry. Authorized by ${e.actor}.`;
   const reservation = object(
@@ -394,13 +552,7 @@ async function main(): Promise<void> {
   const raw = readFileSync(join(directory, 'ticket-assessment.json'), 'utf8');
   requireThat(Buffer.byteLength(raw) <= 65536, 'Oversized assessment report');
   const issue = object(await api(`${prefix}/issues/${number}`));
-  const timeline = await api(
-    `${prefix}/issues/${number}/timeline?per_page=100`,
-  );
-  requireThat(
-    Array.isArray(timeline) && timeline.length < 100,
-    'Incomplete timeline; manual review required',
-  );
+  const timeline = await readExecutionHistory(api, number);
   const permission = object(
     await api(`${prefix}/collaborators/${actor}/permission`),
   );
@@ -420,7 +572,11 @@ async function main(): Promise<void> {
     authorizedDigest: String(inputs.issue_content_sha256),
     runId,
     now: Date.now(),
-    timeline: timeline.map(object),
+    timeline,
+    informationalReferencesSha256:
+      typeof inputs.informational_references_sha256 === 'string'
+        ? inputs.informational_references_sha256
+        : '',
   };
   requireThat(
     process.env.GITHUB_SHA === mainCommit.sha,
