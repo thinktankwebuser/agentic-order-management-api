@@ -66,4 +66,40 @@ describe('in-memory repository', () => {
     expect(await repository.findById(first.id)).toEqual(first);
     expect(await repository.findById(second.id)).toEqual(second);
   });
+
+  it('cancels an order by ID once and returns the cancelled order idempotently', async () => {
+    const repository = new InMemoryOrderRepository();
+    const order = createOrder({ items: [{ sku: 'SKU-1', quantity: 2 }] });
+    await repository.save(order);
+
+    const cancelled = { ...order, status: 'CANCELLED' as const };
+    expect(await repository.cancelById(order.id.toUpperCase())).toEqual(
+      cancelled,
+    );
+    expect(await repository.cancelById(order.id)).toEqual(cancelled);
+    expect(await repository.findById(order.id)).toEqual(cancelled);
+    expect(await repository.findById(order.id.toUpperCase())).toEqual(
+      cancelled,
+    );
+    expect(await repository.findAll()).toEqual([cancelled]);
+  });
+
+  it('returns undefined when cancelling an unknown ID', async () => {
+    expect(
+      await new InMemoryOrderRepository().cancelById('missing'),
+    ).toBeUndefined();
+  });
+
+  it('does not mutate an order returned from cancellation', async () => {
+    const repository = new InMemoryOrderRepository();
+    const order = createOrder({ items: [{ sku: 'SKU-1', quantity: 2 }] });
+    await repository.save(order);
+
+    const cancelled = await repository.cancelById(order.id);
+    cancelled!.items[0]!.quantity = 99;
+    expect(await repository.findById(order.id)).toEqual({
+      ...order,
+      status: 'CANCELLED',
+    });
+  });
 });
