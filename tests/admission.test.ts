@@ -630,7 +630,9 @@ describe('one-shot assignment adapter (mock APIs only)', () => {
             return { id: 999 };
           }
           if (path.endsWith('/assignees') && method === 'POST')
-            return { assignees: [{ login: 'copilot-swe-agent[bot]' }] };
+            return {
+              assignees: [{ login: 'Copilot', type: 'Bot', node_id: 'BOT_ID' }],
+            };
           return { ...e.issue, comments: reserved ? 1 : 0 };
         })(),
       ),
@@ -647,6 +649,29 @@ describe('one-shot assignment adapter (mock APIs only)', () => {
       `/repos/${repository}/issues/7/comments`,
       `/repos/${repository}/issues/7/assignees`,
     ]);
+  });
+  it.each([
+    { login: 'Copilot', type: 'Bot', node_id: 'OTHER_BOT' },
+    { login: 'copilot-swe-agent[bot]', type: 'Bot' },
+    { login: 'Copilot', type: 'User', node_id: 'BOT_ID' },
+  ])('rejects an unverified assignment identity: %j', async (assignee) => {
+    const e = fixture(),
+      base = apiFixture(e);
+    const api = vi.fn((path: string, method?: string, body?: unknown) =>
+      path.endsWith('/assignees') && method === 'POST'
+        ? Promise.resolve({ assignees: [assignee] })
+        : base(path, method, body),
+    );
+    await expect(assignOnce(api, e, true)).rejects.toThrow(
+      'Assignment outcome uncertain',
+    );
+    // Retain the reservation: a second invocation must not assign again.
+    await expect(assignOnce(api, e, true)).rejects.toThrow('reservation');
+    expect(
+      api.mock.calls.filter(
+        ([path, method]) => path.endsWith('/assignees') && method === 'POST',
+      ),
+    ).toHaveLength(1);
   });
   it.each<[string, unknown]>([
     [

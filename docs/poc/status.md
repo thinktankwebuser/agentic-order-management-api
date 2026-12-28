@@ -1,12 +1,12 @@
 # Project status — POC 1
 
-**Verified 2026-12-27 (Sydney time).** Live GitHub main, issue/PR/check state and
+**Verified 2026-12-28 (Sydney time).** Live GitHub main, issue/PR/check state and
 repository rules were queried read-only. This snapshot does not authorize roadmap
 execution or a billable agent run.
 
 Repository: [thinktankwebuser/agentic-order-management-api](https://github.com/thinktankwebuser/agentic-order-management-api).
-Current objective: POC 1 deterministic admission and staged automated assignment,
-following completed positive and negative advisory calibrations.
+Current objective: record the completed POC 1 end-to-end experiment and correct
+its assignment confirmation defect while leaving live assignment disabled.
 
 ## Last verified milestone
 
@@ -99,23 +99,55 @@ issue, main and reference digests; no unauthorized repository mutations were
 observed. Credits are reported telemetry, not reconciled billing. Framework ledger
 states alone remain insufficient evidence of job outcome.
 
-Branch `feat/live-ticket-assignment` prepares opt-in live execution using
-the existing adapter: explicit live input, a disabled-by-default activation
-variable and a separately protected environment credential. This preparation has
-not been merged, activated or exercised live. Assessment remains advisory
-and manual; implementation of issue #7 remains pending separate authorization.
+## Completed end-to-end POC 1 experiment
 
-POC 1B remains planning-only after POC 1; POCs 2–6 are unchanged. No application
-functionality or protected repository settings change in this increment.
+[PR #15](https://github.com/thinktankwebuser/agentic-order-management-api/pull/15)
+merged at `9755ff9a6514d7e251745b31d4f1778f7fdf4984`. After explicit
+maintainer authorization and protected-environment approval, one live admission
+was dispatched for issue #7 using fresh
+[assessment 52107171604](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52107171604).
+The assessment succeeded in 303 seconds: medium/proceed, workAuthorized=false;
+13 returned documents (issue plus 12 files) matched the assessed revision. Reported
+credits were 1.760920 for `mai-code-2` and 0.626523 for `claude-haiku-5.5`, total
+**2.387443**, within unchanged 100/40 allowances. These are telemetry, not billing.
+
+- [Admission 52188332947](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52188332947)
+  passed admission, created one durable reservation and assigned Copilot. Its
+  assignment job nevertheless failed confirmation because it expected REST login
+  `copilot-swe-agent[bot]`, while GitHub returned `Copilot`. Read-only reconciliation
+  verified REST bot node ID `BOT_kgDOC9w8XQ`, matching the GraphQL eligibility bot.
+  There was no retry. The run lasted about 21m24s including the human approval wait.
+- [Copilot implementation run 52190755458](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52190755458)
+  succeeded in approximately 4m44s and produced
+  [PR #16](https://github.com/thinktankwebuser/agentic-order-management-api/pull/16).
+  Independent acceptance review found no material implementation defects. Local
+  Node 26.15.1/npm 11.21.3 installation and verification passed all 214 tests.
+- The exact candidate `0bba5ea46f6bc6f029eed79b72b940ff40aaee3f` passed
+  [Verify 52191148158](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52191148158)
+  after the required workflow approval. The maintainer merged PR #16 at
+  `8dc0a784bbb672014f07a817783fa674d82dd725` on 2026-12-28; issue #7 is closed.
+
+This demonstrates the POC 1 path from assessment and explicit human authorization
+through deterministic admission, automated assignment, cloud implementation, CI
+and human merge. It is one supervised experiment, not unattended operation or
+proof of general model reliability. The failed assignment confirmation remains a
+recorded defect, separate from the successful actual assignment and implementation.
+Exact implementation model and credit consumption are unavailable in the evidence
+reviewed here. Included credits and blocked additional paid usage were maintainer
+confirmations, not independently reconciled billing facts.
+
+`LIVE_ASSIGNMENT_ENABLED=false` was verified on 2026-12-28. The existing protected
+environment and credential separation remain in place. This correction changes
+only confirmation to compare bot type and verified node ID; it does not activate
+assignment, retry issue #7 or alter authorization/reservation controls.
+
+POC 1B remains planning-only after POC 1; POCs 2–6 and governance are unchanged.
 
 ## Next recommended action
 
-Review the minimal live-assignment preparation, then authorize publication and
-human merge. Separately approve credential/environment setup, implementation spend
-and one live experiment. After merge, obtain fresh main-bound assessment and
-reference confirmation before dispatching issue #7 through admission. Existing
-100/40 assessment allowances do not authorize implementation spending. This handoff
-authorizes no credential creation, settings change, workflow dispatch or assignment.
+Review and merge the minimal confirmation correction after required CI and human
+review. Any further live assignment or POC 1B implementation requires separate
+maintainer authorization; leave live assignment disabled in the meantime.
 
 ## Updating this handoff
 
