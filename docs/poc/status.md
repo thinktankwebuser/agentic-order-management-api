@@ -1,12 +1,11 @@
-# Project status — POC 1
+# Project status — POC 2 foundation
 
 **Verified 2026-12-28 (Sydney time).** Live GitHub main, issue/PR/check state and
 repository rules were queried read-only. This snapshot does not authorize roadmap
 execution or a billable agent run.
 
 Repository: [thinktankwebuser/agentic-order-management-api](https://github.com/thinktankwebuser/agentic-order-management-api).
-Current objective: record the completed POC 1 end-to-end experiment and correct
-its assignment confirmation defect while leaving live assignment disabled.
+Current objective: prepare minimal independent verification using native Copilot review and trusted HTTP acceptance for a future cancellation ticket. No ticket, review or live assignment is authorized by the foundation implementation.
 
 ## Last verified milestone
 
@@ -141,13 +140,29 @@ environment and credential separation remain in place. This correction changes
 only confirmation to compare bot type and verified node ID; it does not activate
 assignment, retry issue #7 or alter authorization/reservation controls.
 
-POC 1B remains planning-only after POC 1; POCs 2–6 and governance are unchanged.
+[PR #17](https://github.com/thinktankwebuser/agentic-order-management-api/pull/17)
+merged on 2026-12-28 at `efbd4928a9cbf1217e1b998b33ee271cb78a4707`,
+confirmed through the GitHub API. It corrects assignment confirmation using the
+verified bot identity; successful CI and mocked regression tests do not constitute
+a second live assignment.
+
+POC 1B is deferred until after POC 3 by maintainer decision. The POC 2 foundation
+adds one manual exact-head cancellation acceptance workflow and a public trusted
+HTTP suite. Native Copilot review is reused without activation or a new reviewer
+workflow. The [experiment procedure](cancellation-acceptance.md) defines the contract
+and deliberately defective control. No cancellation feature or ticket exists as a
+result of this change, and POC 2 exit evidence has not yet been demonstrated.
+
+Foundation local verification on Node v26.15.1/npm 11.21.3 passed `npm ci`,
+`npm run verify` (217 tests), workflow `actionlint` and `git diff --check`.
+Installation retained the existing esbuild/fsevents install-script approval warnings.
+The trusted HTTP suite was also executed against the current API and failed as
+expected because cancellation is absent. This demonstrates execution and rejection
+of the baseline, not correct/defective candidate calibration or a cloud workflow run.
 
 ## Next recommended action
 
-Review and merge the minimal confirmation correction after required CI and human
-review. Any further live assignment or POC 1B implementation requires separate
-maintainer authorization; leave live assignment disabled in the meantime.
+Review the POC 2 foundation PR, then merge only after required CI and human review. Separately authorize the cancellation ticket and controlled correct/defective candidate evaluations after the trusted harness reaches main. Keep live assignment disabled; do not activate automatic reviews or self-correction.
 
 ## Updating this handoff
 

@@ -44,6 +44,14 @@ These records capture substantive project choices and their rationale, not a tra
 - Controls and limits: [admission policy](poc/admission.md); separate dispatch user credential required, no credential provisioned. API compare-and-assign is not atomic; activation requires separate review and authorization. Existing human merge and protected-main policy remain intact.
 - Supersedes: none; extends D09/D15 with a staged C03 implementation, preserving POC scope.
 
+## D17 — Minimal POC 2; defer documentation automation until after POC 3
+
+- Date / approval: 2026-12-28; maintainer approved the simplified foundation and PR, excluding feature assignment and automatic review activation.
+- Decision: implement POCs 2 and 3 before POC 1B, preserving all numbering and scopes. Reuse native Copilot code review and one manually dispatched cancellation-specific HTTP suite, with trusted main tests separate from an exact PR head checkout. Use Node's built-in test runner and existing Actions; no general acceptance framework or new agent workflow.
+- Rationale: demonstrate independent validation before adding orchestration. Existing Verify covers candidate-owned tests. A response-only cancellation defect must pass those tests but fail independent persisted-state checks.
+- Controls and limits: [experiment contract](poc/cancellation-acceptance.md). No configured secrets, persisted checkout credentials, assignment, automatic reviews, merge or settings changes. Human review checks exact commit evidence before merge. No claim of hostile-code isolation or completed calibration.
+- Supersedes: D14 sequencing only; documentation assessment obligations and all POC 1B controls remain intact.
+
 ## Decision record template
 
 - ID/date:

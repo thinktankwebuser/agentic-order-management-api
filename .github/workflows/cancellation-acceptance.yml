@@ -1,0 +1,96 @@
+name: Cancellation Acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Same-repository cancellation PR number
+        required: true
+        type: string
+      head_sha:
+        description: Exact 40-character PR head commit to test
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  revision:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - name: Verify the requested PR revision
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ inputs.pr_number }}
+          EXPECTED_SHA: ${{ inputs.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PR" =~ ^[1-9][0-9]*$ ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GH_REPO/pulls/$PR" > "$RUNNER_TEMP/pr.json"
+          jq -e --arg sha "$EXPECTED_SHA" --arg repo "$GH_REPO" '
+            .state == "open" and .base.ref == "main" and
+            .head.repo.full_name == $repo and .head.sha == $sha
+          ' "$RUNNER_TEMP/pr.json"
+          echo "sha=$EXPECTED_SHA" >> "$GITHUB_OUTPUT"
+
+  acceptance:
+    needs: revision
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out maintainer-controlled acceptance tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Check out the exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.revision.outputs.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Install and build candidate
+        working-directory: candidate
+        run: |
+          node --version
+          npm --version
+          node -e 'if (process.versions.node.split(".")[0] !== "26") process.exit(1)'
+          [[ "$(npm --version)" == 11.* ]]
+          npm ci
+          npm run build
+      - name: Independent HTTP acceptance
+        id: http
+        env:
+          CANDIDATE_DIR: ${{ github.workspace }}/candidate
+        run: node --test trusted/.github/scripts/cancellation-acceptance.ts
+      - name: Record revision-bound result
+        if: always()
+        env:
+          PR: ${{ inputs.pr_number }}
+          CANDIDATE_SHA: ${{ needs.revision.outputs.sha }}
+          TRUSTED_SHA: ${{ github.sha }}
+          RESULT: ${{ steps.http.outcome }}
+        run: |
+          {
+            echo '## Cancellation acceptance'
+            echo "PR: #$PR"
+            echo "Candidate: $CANDIDATE_SHA"
+            echo "Trusted workflow/tests and contract: $TRUSTED_SHA"
+            echo "HTTP result: $RESULT (only success is a pass)"
+            echo 'A different PR head requires a new evaluation. Human merge remains required.'
+          } >> "$GITHUB_STEP_SUMMARY"
