@@ -11,14 +11,14 @@ The application is a deliberately small Order Management REST API. Repository pr
 | POC | Capability / deliverable                                                                                                                                                                      | Exit evidence                                                                                                                                                             |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Governed autonomous ticket execution: readiness assessment, risk classification, human authorisation, deterministic admission, automatic assignment, cloud implementation, CI and audit trail | An authorised ticket produces a verified PR; pending, ambiguous and duplicate work is handled safely. Planned workflow approval and human merge are recorded, not hidden. |
-| 1B  | Autonomous Documentation Maintenance: scheduled evidence-based audits and bounded draft documentation PRs after POC 1                                                                         | Demonstrate drift correction, accurate-documentation no-op, prohibited-change rejection and duplicate PR prevention under the controls below.                             |
 | 2   | Independent verification: AI review, external black-box/holdout tests, commit-bound merge checks                                                                                              | A deliberately defective candidate passes its own tests but fails independent acceptance. New code invalidates stale verification.                                        |
 | 3   | Self-correction: diagnose CI and review findings, bounded repair on the same PR, recovery and escalation                                                                                      | A repairable failure is corrected; an unrepairable one stops within limits and records a blocker.                                                                         |
+| 1B  | Autonomous Documentation Maintenance: scheduled evidence-based audits and bounded draft documentation PRs after POC 3                                                                         | Demonstrate drift correction, accurate-documentation no-op, prohibited-change rejection and duplicate PR prevention under the controls below.                             |
 | 4   | Ticket to live application: controlled merge, platform-neutral deployment, smoke tests, rollback                                                                                              | Verified code reaches a non-production live environment. A failed deployment prevents promotion or triggers recovery; deployed revision is demonstrated.                  |
 | 5   | Backlog orchestration: decomposition, dependency-aware scheduling, concurrent isolated execution                                                                                              | Independent tickets can run together; dependencies wait for completed prerequisites; conflicting work is reconciled.                                                      |
 | 6   | Platform comparison: use the same task contracts, acceptance harness and budgets across Copilot, Fabro, ProPR and Devin where feasible                                                        | Comparable success, reliability, human effort, cost, latency and governance results. A provider change does not require rewriting the application.                        |
 
-Dependencies: implement POC 1B after POC 1, then continue with POCs 2–6 in their existing order and scope. Do not implement a later phase merely because its design is described here. Update the roadmap only when the maintainer agrees to a scope change. See [capability matrix](capability-matrix.md) and [current status](status.md).
+Dependencies: implement POCs 1, 2 and 3, then POC 1B, then POCs 4–6. Numbering and capability scopes are unchanged. Do not implement a later phase merely because its design is described here. Update the roadmap only when the maintainer agrees to a scope change. See [capability matrix](capability-matrix.md) and [current status](status.md).
 
 ## POC 1 — current scope
 
@@ -70,9 +70,13 @@ Record each run with issue/PR links, input acceptance criteria, candidate commit
 
 Compare equivalent tasks with the same acceptance criteria, constraints and budget where possible. These experiments demonstrate capabilities; a small sample is not a statistically representative platform benchmark.
 
+## POC 2 — minimal independent verification
+
+Use native Copilot code review and one manual, maintainer-controlled HTTP acceptance workflow against an exact PR head commit. Existing Verify remains required; no second AI reviewer or general acceptance framework is introduced. The [cancellation experiment contract and procedure](cancellation-acceptance.md) defines the future feature, defective control and evidence requirements. Foundation implementation does not authorize feature execution, paid reviews or automatic review configuration. Commit-bound acceptance is initially a human-checked merge prerequisite, not a new required status check.
+
 ## POC 1B — Autonomous Documentation Maintenance
 
-Maintainer-approved planning scope (2026-12-25), to be implemented after POC 1. This section authorises neither workflow implementation nor activation. POCs 1–6 retain their numbering and scope. Coding tasks assess documentation impact as part of their existing work; this later audit catches residual drift without demanding changes to already accurate documentation.
+Maintainer-approved planning scope (2026-12-25), deferred by the maintainer on 2026-12-28 until after POC 3. This section authorises neither workflow implementation nor activation. POCs 1–6 retain their numbering and scope. Coding tasks assess documentation impact as part of their existing work; this later audit catches residual drift without demanding changes to already accurate documentation.
 
 ### Reference and evidence
 

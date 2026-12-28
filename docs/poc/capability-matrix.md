@@ -55,9 +55,12 @@ OpenAI's [Agents SDK maintenance practices](https://developers.openai.com/blog/s
 C01/C02 now have a [manual assessment implementation and policy](ticket-assessment.md),
 with deterministic report validation and routing tests. The [completed supervised calibrations](calibration-results.md) provide limited positive
 and negative semantic evidence. [C03 admission](admission.md) now has a staged deterministic
-implementation and mocked assignment tests, with live assignment disabled. Neither
-automatic triggering nor end-to-end automated execution has been demonstrated.
+implementation and mocked assignment tests. The [supervised end-to-end experiment](status.md#completed-end-to-end-poc-1-experiment) demonstrated automated assignment and cloud implementation through human merge; live assignment was disabled afterward. Automatic issue triggering remains unimplemented.
 
 ## POC 1B evidence boundary
 
-C21 adds scheduled, evidence-based documentation maintenance after POC 1; it does not replace or expand POCs 1–6 or change C01–C20. The official doc-updater was inspected on 2026-12-25 as an implementation reference, not evidence of execution in this repository. Its non-draft PR default and open-PR cap do not satisfy our draft-only and duplicate-prevention requirements. [POC 1B](roadmap.md#poc-1b--autonomous-documentation-maintenance) defines the restricted allowlist, protected instructions, read-only analysis, separate authorised publication, no automatic merge, execution limits, cost tracking and acceptance scenarios. These remain planned controls until implemented and demonstrated.
+C21 adds scheduled, evidence-based documentation maintenance after POC 3; it does not replace or expand POCs 1–6 or change C01–C20. The official doc-updater was inspected on 2026-12-25 as an implementation reference, not evidence of execution in this repository. Its non-draft PR default and open-PR cap do not satisfy our draft-only and duplicate-prevention requirements. [POC 1B](roadmap.md#poc-1b--autonomous-documentation-maintenance) defines the restricted allowlist, protected instructions, read-only analysis, separate authorised publication, no automatic merge, execution limits, cost tracking and acceptance scenarios. These remain planned controls until implemented and demonstrated.
+
+## POC 2 evidence boundary
+
+C12 reuses native Copilot code review; no review has been requested by the foundation change. C13 has one [cancellation-specific HTTP suite and manual workflow](cancellation-acceptance.md), loaded from the trusted main revision separately from the candidate. Tests are public, not secret holdouts. C16 initially relies on human comparison of the tested full head SHA with the current PR head plus existing protected-main Verify checks. No new merge-policy service is introduced. Correct/defective candidate calibration and cloud execution remain pending; configuration alone is not exit evidence.

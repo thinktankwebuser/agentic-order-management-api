@@ -87,6 +87,10 @@ Assignment confirmation uses the verified Copilot bot node ID, independently of
 GitHub’s returned login. The completed supervised experiment and its confirmation
 defect are recorded in [project status](docs/poc/status.md).
 
+## Independent acceptance — POC 2
+
+Native Copilot code review is the planned independent AI review; automatic reviews remain unconfigured by this change. One manual [Cancellation Acceptance workflow](.github/workflows/cancellation-acceptance.yml) runs maintainer-controlled HTTP tests from main against an explicitly verified PR head SHA, using Node's built-in test runner with no new framework or configured secrets. The future [cancellation contract, defective control and execution procedure](docs/poc/cancellation-acceptance.md) explain the experiment. Cancellation is not implemented by this foundation. Its acceptance suite intentionally fails against the current API and is separate from Verify. Human review must compare acceptance and review evidence with the current PR head before merging; no new automatic merge gate is configured.
+
 ## Application boundaries
 
 Orders disappear on restart and are isolated per application instance. Memory use grows with created orders, and listing returns the entire unpaginated collection; this repository is for a single-process POC. Authentication, authorization, durable storage, pagination, cancellation, idempotency, and deployment infrastructure are outside the current scope. Run behind an appropriate trusted boundary if exposed beyond localhost.

@@ -91,3 +91,9 @@ and node ID with the bot verified by GraphQL eligibility, rather than its login.
 No new dependencies, application layers or automatic issue
 triggers are added. See [admission policy](poc/admission.md) for eligibility,
 credential requirements, limitations and separately authorized activation gates.
+
+## Independent HTTP acceptance outside candidate tests
+
+POC 2 adds one manually dispatched `cancellation-acceptance.yml` workflow and a cancellation-specific Node built-in HTTP test file. A read-only metadata job validates the open same-repository PR and full head SHA. A separate execution job checks out the trusted dispatch main revision and exact candidate revision into separate directories, installs/builds the candidate and runs the trusted tests against a real server. No candidate source/schema is imported into acceptance assertions. Checkout credentials are not persisted, no configured secrets are used, and candidate commands receive no token environment. Tests terminate the child server; job and request timeouts bound execution.
+
+Native Copilot review supplies advisory AI feedback; existing Verify supplies candidate-owned regression checks. Neither is duplicated. The [experiment procedure](poc/cancellation-acceptance.md) defines cancellation requirements, a response-only defective control, manual exact-head merge review and limits of same-runner/public-test isolation. The foundation does not implement cancellation, dispatch agents, activate automatic reviews or add a required acceptance status check. POC 1B is deferred until after POC 3.
