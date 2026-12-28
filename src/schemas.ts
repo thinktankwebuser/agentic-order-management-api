@@ -31,6 +31,19 @@ export const orderSchema = {
   },
 } as const;
 
+export const orderListSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['orders'],
+  properties: { orders: { type: 'array', items: orderSchema } },
+} as const;
+
+export const orderListQuerySchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {},
+} as const;
+
 export const orderParamsSchema = {
   type: 'object',
   additionalProperties: false,
