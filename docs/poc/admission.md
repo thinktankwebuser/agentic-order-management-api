@@ -120,6 +120,10 @@ GraphQL `suggestedActors(capabilities: [CAN_BE_ASSIGNED])` query. The fixed repo
 complete pagination, error-free response and unique `copilot-swe-agent` Bot with a
 nonempty ID are required; incomplete evidence fails closed. The REST assignment
 payload retains its separate `copilot-swe-agent[bot]` login.
+Confirmation requires a REST assignee of type `Bot` whose `node_id` matches the
+Copilot bot ID verified by the eligibility query. GitHub returned REST login
+`Copilot` during the first live experiment; the request alias
+`copilot-swe-agent[bot]` is not a reliable confirmation identity.
 It rechecks the issue and main, writes a durable reservation comment, then rechecks
 the contract and requires the sole comment to match the exact returned reservation
 ID, maintainer user ID/login/type and expected body before sending exactly one REST

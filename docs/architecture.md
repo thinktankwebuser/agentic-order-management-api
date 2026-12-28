@@ -86,6 +86,8 @@ dispatch credential before separately authorizing activation. The code also
 requires the explicit live input and runtime activation. Both default to disabled.
 The existing one-shot
 adapter reserves the issue before any assignment attempt and retains reservations
-on uncertain outcomes. No new dependencies, application layers or automatic issue
+on uncertain outcomes. Assignment confirmation compares the REST assignee bot type
+and node ID with the bot verified by GraphQL eligibility, rather than its login.
+No new dependencies, application layers or automatic issue
 triggers are added. See [admission policy](poc/admission.md) for eligibility,
 credential requirements, limitations and separately authorized activation gates.

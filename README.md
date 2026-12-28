@@ -83,6 +83,9 @@ own credential. Live execution has not been authorized or activated by this chan
 See [admission design and activation boundaries](docs/poc/admission.md).
 Informational PR references require a separate maintainer-confirmed metadata digest;
 closing links, previous assignments and ambiguous references remain blocked.
+Assignment confirmation uses the verified Copilot bot node ID, independently of
+GitHub’s returned login. The completed supervised experiment and its confirmation
+defect are recorded in [project status](docs/poc/status.md).
 
 ## Application boundaries
 

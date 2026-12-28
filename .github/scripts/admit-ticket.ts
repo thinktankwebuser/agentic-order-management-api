@@ -449,7 +449,8 @@ export async function assignOnce(
   requireThat(
     Array.isArray(assigned.assignees) &&
       assigned.assignees.some(
-        (a) => object(a).login === 'copilot-swe-agent[bot]',
+        // REST may return login 'Copilot'; bind confirmation to the verified bot.
+        (a) => object(a).type === 'Bot' && object(a).node_id === copilot[0]?.id,
       ),
     'Assignment outcome uncertain; reconcile reservation manually',
   );
