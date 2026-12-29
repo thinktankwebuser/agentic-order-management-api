@@ -25,7 +25,7 @@ export class InMemoryOrderRepository implements OrderRepository {
   }
 
   cancelById(id: string): Promise<Order | undefined> {
-    const key = id;
+    const key = id.toLowerCase();
     const order = this.orders.get(key);
     if (!order) return Promise.resolve(undefined);
 
