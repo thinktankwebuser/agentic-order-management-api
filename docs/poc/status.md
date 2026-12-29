@@ -1,11 +1,10 @@
-# Project status — POC 2 foundation
+# Project status — POC 2 complete; POC 3 baseline
 
-**Verified 2026-12-28 (Sydney time).** Live GitHub main, issue/PR/check state and
-repository rules were queried read-only. This snapshot does not authorize roadmap
+**Verified 2026-12-29 (Sydney time).** Live GitHub main, issue/PR/check state and the live-assignment variable were queried read-only. Governance rules below were verified during the earlier calibration; they were not changed by this update. This snapshot does not authorize roadmap
 execution or a billable agent run.
 
 Repository: [thinktankwebuser/agentic-order-management-api](https://github.com/thinktankwebuser/agentic-order-management-api).
-Current objective: prepare minimal independent verification using native Copilot review and trusted HTTP acceptance for a future cancellation ticket. No ticket, review or live assignment is authorized by the foundation implementation.
+Current objective: agree the smallest automatically triggered repair experiment for POC 3. [POC 2 evidence](poc2-calibration-results.md) is complete, including native review, exact-head acceptance, defective-control and stale-evidence rejection, and successful human-triggered repair. PR #20 is merged; local main and GitHub main match `77cd3ed3a879378be02a626443cd6774a6fcf9fb`. This authorizes no automatic repair or agent run.
 
 ## Last verified milestone
 
@@ -146,23 +145,19 @@ confirmed through the GitHub API. It corrects assignment confirmation using the
 verified bot identity; successful CI and mocked regression tests do not constitute
 a second live assignment.
 
-POC 1B is deferred until after POC 3 by maintainer decision. The POC 2 foundation
-adds one manual exact-head cancellation acceptance workflow and a public trusted
-HTTP suite. Native Copilot review is reused without activation or a new reviewer
-workflow. The [experiment procedure](cancellation-acceptance.md) defines the contract
-and deliberately defective control. No cancellation feature or ticket exists as a
-result of this change, and POC 2 exit evidence has not yet been demonstrated.
+POC 1B remains deferred until after POC 3. [PR #18](https://github.com/thinktankwebuser/agentic-order-management-api/pull/18) merged at `22a34dc283a5f90d17ff71582945cbcebeff365a`, adding the trusted cancellation acceptance foundation. The separately authorized cancellation ticket is [issue #19](https://github.com/thinktankwebuser/agentic-order-management-api/issues/19).
 
-Foundation local verification on Node v26.15.1/npm 11.21.3 passed `npm ci`,
-`npm run verify` (217 tests), workflow `actionlint` and `git diff --check`.
-Installation retained the existing esbuild/fsevents install-script approval warnings.
-The trusted HTTP suite was also executed against the current API and failed as
-expected because cancellation is absent. This demonstrates execution and rejection
-of the baseline, not correct/defective candidate calibration or a cloud workflow run.
+## POC 2 completed; POC 3 human-triggered baseline
+
+See [final calibration evidence](poc2-calibration-results.md) for exact revisions, runs, durations, human interventions, costs and limitations. The original candidate passed independent HTTP validation, but native Copilot review found a reproducible empty-chunked-body contract defect. The maintainer requested repair on the same PR. Copilot corrected it and added focused regression tests; final head `d5918eecb4317571f594b2125b2bd9bc24565781` passed local full verification (225 tests), fresh [independent HTTP acceptance](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52417691416) and [GitHub Verify](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52416749799). No second native review was requested.
+
+The maintainer merged PR #20 at `77cd3ed3a879378be02a626443cd6774a6fcf9fb` on 2026-12-29; issue #19 is closed and [main Verify](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52430179398) passed. Deliberately defective control PR #21 is closed without merge: its candidate tests passed while trusted persisted-state validation failed. A superseded PR #20 SHA was rejected before candidate execution.
+
+The successful repair is the **POC 3 human-triggered baseline**, not completed automatic self-correction. Its repair job took 3m41s; actual repair model/credits and hands-on human time are unavailable. CI approval, repair initiation, independent acceptance and merge remained human-controlled. `LIVE_ASSIGNMENT_ENABLED=false` was reverified on 2026-12-29. POC 1B remains deferred until after POC 3.
 
 ## Next recommended action
 
-Review the POC 2 foundation PR, then merge only after required CI and human review. Separately authorize the cancellation ticket and controlled correct/defective candidate evaluations after the trusted harness reaches main. Keep live assignment disabled; do not activate automatic reviews or self-correction.
+Evaluate native per-PR Copilot **Watch and fix / Agent Merge** for one separately authorized automatic-repair trial, preserving disabled auto-merge, existing protections and exact-head independent acceptance. Confirm availability, billing and bounded-execution support first; see the [recommendation and reference limitations](poc2-calibration-results.md#conclusion-and-next-action). No implementation or activation is authorized by this handoff.
 
 ## Updating this handoff
 

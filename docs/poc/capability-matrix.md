@@ -63,4 +63,8 @@ C21 adds scheduled, evidence-based documentation maintenance after POC 3; it doe
 
 ## POC 2 evidence boundary
 
-C12 reuses native Copilot code review; no review has been requested by the foundation change. C13 has one [cancellation-specific HTTP suite and manual workflow](cancellation-acceptance.md), loaded from the trusted main revision separately from the candidate. Tests are public, not secret holdouts. C16 initially relies on human comparison of the tested full head SHA with the current PR head plus existing protected-main Verify checks. No new merge-policy service is introduced. Correct/defective candidate calibration and cloud execution remain pending; configuration alone is not exit evidence.
+C12 was demonstrated by native Copilot review of the cancellation candidate. C13's [trusted HTTP suite](cancellation-acceptance.md) accepted the candidate and rejected a deliberately defective persistence control despite green candidate tests. Stale-head evidence was rejected before execution. C16 remains a human check of exact-head acceptance plus protected-main Verify. [Completed calibration evidence](poc2-calibration-results.md) records the repaired final head and human merge; tests remain public and finite, not secret holdouts.
+
+## POC 3 evidence boundary
+
+The same calibration records one successful human-triggered repair of a native-review finding on the existing PR, with regression tests and fresh exact-head acceptance/CI. Automatic repair triggers, enforced repair-attempt limits and unrepairable-case escalation remain undemonstrated. Native Watch and fix is the recommended next evaluation; no additional repair infrastructure or automatic activation is implemented.
