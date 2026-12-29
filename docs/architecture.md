@@ -97,3 +97,16 @@ credential requirements, limitations and separately authorized activation gates.
 POC 2 adds one manually dispatched `cancellation-acceptance.yml` workflow and a cancellation-specific Node built-in HTTP test file. A read-only metadata job validates the open same-repository PR and full head SHA. A separate execution job checks out the trusted dispatch main revision and exact candidate revision into separate directories, installs/builds the candidate and runs the trusted tests against a real server. No candidate source/schema is imported into acceptance assertions. Checkout credentials are not persisted, no configured secrets are used, and candidate commands receive no token environment. Tests terminate the child server; job and request timeouts bound execution.
 
 Native Copilot review supplies advisory AI feedback; existing Verify supplies candidate-owned regression checks. Neither is duplicated. The [experiment procedure](poc/cancellation-acceptance.md) defines cancellation requirements, a response-only defective control, manual exact-head merge review and limits of same-runner/public-test isolation. The foundation does not implement cancellation, dispatch agents, activate automatic reviews or add a required acceptance status check. POC 1B is deferred until after POC 3.
+
+## Documentation maintenance outside the API
+
+POC 1B's manual-only `doc-updater.md` reuses the existing compiler/runtime and
+configuration CI. Read-only repository analysis is separated from native draft-PR
+publication, whose exclusive file allowlist contains only README.md,
+docs/architecture.md and docs/poc/status.md. Native no-op, threat detection,
+workflow concurrency and an open-PR activation check replace custom orchestration.
+A separate disabled-by-default activation condition prevents inference until
+approved; there is no scheduled trigger. [Policy gaps and evaluation expectations](poc/documentation-maintenance.md)
+remain explicit, including modify-only patch restrictions and publication-time
+duplicate races that the native controls do not fully enforce. No API behavior,
+application dependency, admission mechanism or merge authority changes.

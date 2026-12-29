@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/ticket-assessment.*'
+      - '.github/workflows/doc-updater.*'
       - '.github/workflows/assessment-config.yml'
       - '.github/aw/**'
       - '.github/scripts/check-assessment-startup.ts'
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/ticket-assessment.*'
+      - '.github/workflows/doc-updater.*'
       - '.github/workflows/assessment-config.yml'
       - '.github/aw/**'
       - '.github/scripts/check-assessment-startup.ts'
@@ -37,8 +39,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          "$RUNNER_TEMP/gh-aw-compiler/linux-amd64" compile ticket-assessment --no-check-update --validate --action-mode action --action-tag v1.4.9
-          git diff --exit-code -- .github/workflows/ticket-assessment.lock.yml .github/aw/actions-lock.json .gitattributes
+          "$RUNNER_TEMP/gh-aw-compiler/linux-amd64" compile ticket-assessment doc-updater --no-check-update --validate --action-mode action --action-tag v1.4.9
+          git diff --exit-code -- .github/workflows/ticket-assessment.lock.yml .github/workflows/doc-updater.lock.yml .github/aw/actions-lock.json .gitattributes
 
   startup:
     runs-on: ubuntu-latest

@@ -1,10 +1,10 @@
-# Project status — POC 2 complete; POC 3 baseline
+# Project status — POC 3 automatic repair demonstrated
 
 **Verified 2026-12-29 (Sydney time).** Live GitHub main, issue/PR/check state and the live-assignment variable were queried read-only. Governance rules below were verified during the earlier calibration; they were not changed by this update. This snapshot does not authorize roadmap
 execution or a billable agent run.
 
 Repository: [thinktankwebuser/agentic-order-management-api](https://github.com/thinktankwebuser/agentic-order-management-api).
-Current objective: agree the smallest automatically triggered repair experiment for POC 3. [POC 2 evidence](poc2-calibration-results.md) is complete, including native review, exact-head acceptance, defective-control and stale-evidence rejection, and successful human-triggered repair. PR #20 is merged; local main and GitHub main match `77cd3ed3a879378be02a626443cd6774a6fcf9fb`. This authorizes no automatic repair or agent run.
+Current objective: review the implemented, disabled POC 1B manual documentation-maintenance foundation before considering execution approval. [POC 2 evidence](poc2-calibration-results.md) is complete. [POC 3 evidence](poc3-calibration-results.md) now demonstrates native automatic repair of a controlled CI regression on the same PR, followed by exact-head Verify and independent HTTP acceptance. GitHub main remains `77cd3ed3a879378be02a626443cd6774a6fcf9fb`; control PR #23 is closed without merge and has no net changes against its base. Implementation was separately authorised; this snapshot authorises no billable execution.
 
 ## Last verified milestone
 
@@ -153,11 +153,33 @@ See [final calibration evidence](poc2-calibration-results.md) for exact revision
 
 The maintainer merged PR #20 at `77cd3ed3a879378be02a626443cd6774a6fcf9fb` on 2026-12-29; issue #19 is closed and [main Verify](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52430179398) passed. Deliberately defective control PR #21 is closed without merge: its candidate tests passed while trusted persisted-state validation failed. A superseded PR #20 SHA was rejected before candidate execution.
 
-The successful repair is the **POC 3 human-triggered baseline**, not completed automatic self-correction. Its repair job took 3m41s; actual repair model/credits and hands-on human time are unavailable. CI approval, repair initiation, independent acceptance and merge remained human-controlled. `LIVE_ASSIGNMENT_ENABLED=false` was reverified on 2026-12-29. POC 1B remains deferred until after POC 3.
+The successful PR #20 repair remains the **POC 3 human-triggered baseline**. Its repair job took 3m41s; actual repair model/credits and hands-on human time are unavailable. CI approval, repair initiation, independent acceptance and merge remained human-controlled.
+
+## POC 3 automatic repair demonstrated
+
+The separately authorised [control PR #23](https://github.com/thinktankwebuser/agentic-order-management-api/pull/23) deliberately removed cancellation UUID normalisation. Existing tests failed in [Verify 52432492465](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52432492465). After the maintainer enabled native Watch and fix for failed Actions only, [Copilot run 52433407806](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52433407806) restored the one line on the same PR: job duration **2m29s**, run creation-to-update **2m35s**.
+
+Repaired head `53a4b27985a2496c99b746494d5e35ea0dd215d1` passed [Verify 52433745099](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52433745099) and [independent acceptance 52435781462](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52435781462), using trusted main `77cd3ed3a879378be02a626443cd6774a6fcf9fb` (8 tests passed). Tests, dependencies, workflows and governance were unchanged. PR #23 was closed without merge on 2026-12-29; its final tree restores the base exactly.
+
+Copilot watching was explicitly disabled through the API (204 response); no assignees remained. `LIVE_ASSIGNMENT_ENABLED=false` was reverified. Human activation, agent-workflow approval, acceptance dispatch, review and stopping remained part of the supervised experiment. Model selection, repair credits and exact hands-on time are unavailable. Enforced repair-attempt/time/credit limits and unrepairable-case escalation remain undemonstrated; this is successful automatic repair evidence, not proof of every POC 3 exit scenario. See the [complete record](poc3-calibration-results.md).
+
+## POC 1B manual foundation prepared
+
+The [manual Documentation Updater](../../.github/workflows/doc-updater.md) reuses
+GitHub Agentics' reference, the existing pinned gh-aw compiler/runtime, read-only
+analysis and native safe-output draft PR publication. Only README.md,
+docs/architecture.md and this status page are permitted audit outputs. Accurate
+documentation requires a reasoned no-op. There is no schedule; execution remains
+gated off by `DOC_UPDATER_ENABLED`. No billable calibration has been dispatched.
 
 ## Next recommended action
 
-Evaluate native per-PR Copilot **Watch and fix / Agent Merge** for one separately authorized automatic-repair trial, preserving disabled auto-merge, existing protections and exact-head independent acceptance. Confirm availability, billing and bounded-execution support first; see the [recommendation and reference limitations](poc2-calibration-results.md#conclusion-and-next-action). No implementation or activation is authorized by this handoff.
+Review the foundation and its [explicit native-control limitations](documentation-maintenance.md)
+before considering activation. Modify-only patch enforcement, external
+publication-time duplicate races and an approved credit allowance remain blockers;
+no custom enforcement infrastructure or policy waiver is included. After those
+are resolved, separately authorise controlled manual drift/no-op/prohibited/duplicate
+calibration. Preserve required Verify and human merge authority.
 
 ## Updating this handoff
 

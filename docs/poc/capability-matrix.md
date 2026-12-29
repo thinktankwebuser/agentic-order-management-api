@@ -67,4 +67,4 @@ C12 was demonstrated by native Copilot review of the cancellation candidate. C13
 
 ## POC 3 evidence boundary
 
-The same calibration records one successful human-triggered repair of a native-review finding on the existing PR, with regression tests and fresh exact-head acceptance/CI. Automatic repair triggers, enforced repair-attempt limits and unrepairable-case escalation remain undemonstrated. Native Watch and fix is the recommended next evaluation; no additional repair infrastructure or automatic activation is implemented.
+The [POC 2 calibration](poc2-calibration-results.md) records successful human-triggered review repair. The separate [POC 3 control](poc3-calibration-results.md) demonstrates native automatic CI repair on the same PR: one-line correction, unchanged tests and protected files, exact-head Verify and trusted HTTP acceptance. Copilot watching was disabled afterward and the zero-net-diff control PR closed without merge. Enforced attempt/time/credit limits and unrepairable-case escalation remain undemonstrated; the successful supervised trial is not general unattended-operation evidence.
