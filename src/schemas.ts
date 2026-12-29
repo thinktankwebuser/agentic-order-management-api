@@ -26,7 +26,7 @@ export const orderSchema = {
   properties: {
     id: { type: 'string', format: 'uuid' },
     items: createOrderSchema.properties.items,
-    status: { type: 'string', enum: ['PENDING'] },
+    status: { type: 'string', enum: ['PENDING', 'CANCELLED'] },
     createdAt: { type: 'string', format: 'date-time' },
   },
 } as const;

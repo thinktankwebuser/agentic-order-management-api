@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { request as httpRequest } from 'node:http';
+import { Readable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
@@ -249,15 +251,186 @@ describe('HTTP API', () => {
     });
   });
 
-  it('does not expose reserved business routes', async () => {
-    expect(
-      (
-        await app.inject({
+  it('cancels orders idempotently across UUID casing and persists the transition', async () => {
+    const create = async (sku: string) => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/orders',
+        payload: { items: [{ sku, quantity: 1 }] },
+      });
+      expect(response.statusCode).toBe(201);
+      return response.json<Order>();
+    };
+    const orders = [await create('cancelled')];
+    let order = orders[0]!;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      if ((order.id.match(/[a-f]/g) ?? []).length >= 2) break;
+      order = await create('cancelled');
+      orders.push(order);
+    }
+    const untouched = await create('untouched');
+    const mixed = order.id.replace(/[a-f]/, (letter) => letter.toUpperCase());
+    expect(mixed).toMatch(/[A-F]/);
+    expect(mixed).toMatch(/[a-f]/);
+
+    const cancelled: Order = { ...order, status: 'CANCELLED' };
+    for (const id of [order.id.toLowerCase(), order.id.toUpperCase(), mixed]) {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/orders/${id}/cancel`,
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json<unknown>()).toEqual(cancelled);
+      expect((await app.inject(`/orders/${id}`)).json<unknown>()).toEqual(
+        cancelled,
+      );
+    }
+
+    const listed = await app.inject('/orders');
+    expect(listed.statusCode).toBe(200);
+    const allOrders = listed.json<{ orders: Order[] }>().orders;
+    expect(allOrders).toEqual([
+      ...orders.map((created) =>
+        created.id === order.id ? cancelled : created,
+      ),
+      untouched,
+    ]);
+    expect(allOrders.map(({ id }) => id)).toEqual(
+      (await repository.findAll()).map(({ id }) => id),
+    );
+    expect(allOrders.find(({ id }) => id === order.id)).toEqual(cancelled);
+    expect(allOrders.find(({ id }) => id === untouched.id)).toEqual(untouched);
+    const newlyCreated = await create('new-order');
+    expect(newlyCreated.status).toBe('PENDING');
+  });
+
+  it('rejects cancellation request bodies and query parameters', async () => {
+    const order = await app.inject({
+      method: 'POST',
+      url: '/orders',
+      payload: { items: [{ sku: 'SKU-1', quantity: 1 }] },
+    });
+    const { id } = order.json<Order>();
+    for (const payload of [{}, 'null', 'body']) {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/orders/${id}/cancel`,
+        payload,
+      });
+      expect(response.statusCode).toBe(400);
+      expect(response.json<unknown>()).toMatchObject({
+        statusCode: 400,
+        error: 'Bad Request',
+      });
+    }
+    for (const query of ['?reason=test', '?reason=', '?reason=a&reason=b']) {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/orders/${id}/cancel${query}`,
+      });
+      expect(response.statusCode).toBe(400);
+    }
+    expect((await app.inject(`/orders/${id}`)).json<Order>().status).toBe(
+      'PENDING',
+    );
+  });
+
+  it('accepts empty chunked cancellation bodies and rejects non-empty ones', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/orders',
+      payload: { items: [{ sku: 'SKU-1', quantity: 1 }] },
+    });
+    const order = created.json<Order>();
+    for (const body of ['x', '']) {
+      for (const contentType of [undefined, 'application/json', 'text/plain']) {
+        const response = await app.inject({
           method: 'POST',
-          url: `/orders/${randomUUID()}/cancel`,
-        })
-      ).statusCode,
-    ).toBe(404);
+          url: `/orders/${order.id}/cancel`,
+          headers: {
+            'transfer-encoding': 'chunked',
+            ...(contentType === undefined
+              ? {}
+              : { 'content-type': contentType }),
+          },
+          payload: Readable.from(body ? [body] : []),
+        });
+        expect(response.statusCode).toBe(body ? 400 : 200);
+        if (body) {
+          expect(response.json<unknown>()).toMatchObject({
+            statusCode: 400,
+            error: 'Bad Request',
+          });
+          expect(
+            (await app.inject(`/orders/${order.id}`)).json<Order>(),
+          ).toEqual(order);
+        } else {
+          expect(response.json<unknown>()).toEqual({
+            ...order,
+            status: 'CANCELLED',
+          });
+        }
+      }
+    }
+  });
+
+  it('handles chunked cancellation bodies over HTTP', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/orders',
+      payload: { items: [{ sku: 'SKU-1', quantity: 1 }] },
+    });
+    const order = created.json<Order>();
+    const address = await app.listen({ host: '127.0.0.1', port: 0 });
+    for (const body of ['x', '']) {
+      const status = await new Promise<number | undefined>(
+        (resolve, reject) => {
+          const request = httpRequest(
+            `${address}/orders/${order.id}/cancel`,
+            {
+              method: 'POST',
+              headers: {
+                'transfer-encoding': 'chunked',
+                'content-type': 'application/json',
+              },
+            },
+            (response) => {
+              response.resume();
+              response.on('end', () => resolve(response.statusCode));
+            },
+          );
+          request.on('error', reject);
+          request.end(body);
+        },
+      );
+      expect(status).toBe(body ? 400 : 200);
+      expect(
+        (await app.inject(`/orders/${order.id}`)).json<Order>().status,
+      ).toBe(body ? 'PENDING' : 'CANCELLED');
+    }
+  });
+
+  it('returns 400 for an invalid cancellation ID and 404 for an unknown UUID', async () => {
+    const invalid = await app.inject({
+      method: 'POST',
+      url: '/orders/not-a-uuid/cancel',
+    });
+    expect(invalid.statusCode).toBe(400);
+    expect(invalid.json<unknown>()).toMatchObject({
+      statusCode: 400,
+      error: 'Bad Request',
+    });
+
+    const unknown = await app.inject({
+      method: 'POST',
+      url: `/orders/${randomUUID()}/cancel`,
+    });
+    expect(unknown.statusCode).toBe(404);
+    expect(unknown.json<unknown>()).toEqual({
+      statusCode: 404,
+      error: 'Not Found',
+      message: 'Order not found',
+    });
   });
 
   it('serves the OpenAPI contract generated from route schemas', async () => {
@@ -272,6 +445,7 @@ describe('HTTP API', () => {
       '/health',
       '/orders',
       '/orders/{id}',
+      '/orders/{id}/cancel',
     ]);
     expect(document.paths['/orders']?.post).toMatchObject({
       operationId: 'createOrder',
@@ -310,6 +484,33 @@ describe('HTTP API', () => {
     expect(document.paths['/orders']?.post).toHaveProperty('responses.400');
     expect(document.paths['/orders/{id}']?.get).toHaveProperty('responses.200');
     expect(document.paths['/orders/{id}']?.get).toHaveProperty('responses.404');
+    const cancel = document.paths['/orders/{id}/cancel']?.post as {
+      requestBody?: unknown;
+      parameters?: { in: string }[];
+      responses: Record<
+        string,
+        { content?: Record<string, { schema: unknown }> }
+      >;
+    };
+    expect(cancel).toBeDefined();
+    expect(cancel).not.toHaveProperty('requestBody');
+    expect(cancel.parameters ?? []).not.toContainEqual(
+      expect.objectContaining({ in: 'query' }),
+    );
+    expect(cancel.responses).toHaveProperty('200');
+    expect(cancel.responses).toHaveProperty('400');
+    expect(cancel.responses).toHaveProperty('404');
+    expect(
+      cancel.responses['200']?.content?.['application/json']?.schema,
+    ).toMatchObject({
+      properties: { status: { enum: ['PENDING', 'CANCELLED'] } },
+    });
+    expect(
+      cancel.responses['400']?.content?.['application/json']?.schema,
+    ).toEqual(errorSchema);
+    expect(
+      cancel.responses['404']?.content?.['application/json']?.schema,
+    ).toEqual(errorSchema);
   });
 });
 
@@ -318,19 +519,21 @@ describe('repository failures', () => {
     ['POST', '/orders'],
     ['GET', `/orders/${randomUUID()}`],
     ['GET', '/orders'],
+    ['POST', `/orders/${randomUUID()}/cancel`],
   ] as const)('returns a sanitized 500 for %s %s', async (method, url) => {
     const app = await buildApp({
       repository: {
         save: () => Promise.reject(new Error('private storage details')),
         findById: () => Promise.reject(new Error('private storage details')),
         findAll: () => Promise.reject(new Error('private storage details')),
+        cancelById: () => Promise.reject(new Error('private storage details')),
       },
     });
     try {
       const response = await app.inject({
         method,
         url,
-        ...(method === 'POST'
+        ...(method === 'POST' && url === '/orders'
           ? { payload: { items: [{ sku: 'SKU-1', quantity: 1 }] } }
           : {}),
       });
