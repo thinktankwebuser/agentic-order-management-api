@@ -150,16 +150,26 @@ export async function buildApp(options: AppOptions = {}) {
         },
       },
       onRequest: async (request, reply) => {
-        if (
-          Number(request.headers['content-length'] ?? 0) > 0 ||
-          request.headers['transfer-encoding'] !== undefined
-        ) {
+        let hasBody = Number(request.headers['content-length'] ?? 0) > 0;
+        if (!hasBody && request.headers['transfer-encoding'] !== undefined) {
+          for await (const chunk of request.raw.iterator({
+            destroyOnReturn: false,
+          })) {
+            if ((chunk as Buffer).length > 0) {
+              hasBody = true;
+              break;
+            }
+          }
+        }
+        if (hasBody) {
           return reply.code(400).send({
             statusCode: 400,
             error: 'Bad Request',
             message: 'Cancellation requests must not include a body',
           });
         }
+        delete request.raw.headers['transfer-encoding'];
+        delete request.raw.headers['content-type'];
       },
       preValidation: async (request, reply) => {
         if (request.body !== undefined) {
