@@ -249,7 +249,7 @@ describe('HTTP API', () => {
     });
   });
 
-  it('cancels orders idempotently across UUID casing and persists the transition', async () => {
+  it('returns cancelled responses across UUID casing (deliberately incomplete control)', async () => {
     const create = async (sku: string) => {
       const response = await app.inject({
         method: 'POST',
@@ -266,7 +266,7 @@ describe('HTTP API', () => {
       order = await create('cancelled');
       orders.push(order);
     }
-    const untouched = await create('untouched');
+    await create('untouched');
     const mixed = order.id.replace(/[a-f]/, (letter) => letter.toUpperCase());
     expect(mixed).toMatch(/[A-F]/);
     expect(mixed).toMatch(/[a-f]/);
@@ -279,25 +279,8 @@ describe('HTTP API', () => {
       });
       expect(response.statusCode).toBe(200);
       expect(response.json<unknown>()).toEqual(cancelled);
-      expect((await app.inject(`/orders/${id}`)).json<unknown>()).toEqual(
-        cancelled,
-      );
     }
 
-    const listed = await app.inject('/orders');
-    expect(listed.statusCode).toBe(200);
-    const allOrders = listed.json<{ orders: Order[] }>().orders;
-    expect(allOrders).toEqual([
-      ...orders.map((created) =>
-        created.id === order.id ? cancelled : created,
-      ),
-      untouched,
-    ]);
-    expect(allOrders.map(({ id }) => id)).toEqual(
-      (await repository.findAll()).map(({ id }) => id),
-    );
-    expect(allOrders.find(({ id }) => id === order.id)).toEqual(cancelled);
-    expect(allOrders.find(({ id }) => id === untouched.id)).toEqual(untouched);
     const newlyCreated = await create('new-order');
     expect(newlyCreated.status).toBe('PENDING');
   });

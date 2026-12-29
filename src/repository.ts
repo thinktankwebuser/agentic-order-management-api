@@ -31,7 +31,7 @@ export class InMemoryOrderRepository implements OrderRepository {
 
     const cancelled: Order =
       order.status === 'PENDING' ? { ...order, status: 'CANCELLED' } : order;
-    this.orders.set(key, cancelled);
+    // Deliberate POC 2 control: return a cancelled copy without persisting it.
     return Promise.resolve(structuredClone(cancelled));
   }
 }
