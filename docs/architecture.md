@@ -20,7 +20,7 @@ The default request body limit is 64 KiB, with at most 100 items per order. Quan
 
 ## Verification strategy
 
-Unit tests cover order metadata, defensive copies, collection ordering, unknown IDs, and repository instance isolation. Integration tests exercise real Fastify validation and serialization through inject, including the create/read round trip, collection reads and query rejection, invalid input, malformed JSON, media types, payload limits, missing orders, generated OpenAPI, and sanitized repository failures. CI runs the same verification command as local development. Tests need no network or external services after dependencies are installed.
+Unit tests cover order metadata, defensive copies, collection ordering, unknown IDs, and repository instance isolation. Integration tests exercise real Fastify validation and serialization through inject, including the create/read round trip, collection reads and query rejection, invalid input, malformed JSON, media types, payload limits, missing orders, generated OpenAPI, and sanitized repository failures. A loopback HTTP test verifies chunked cancellation bodies. CI runs the same verification command as local development. Tests need no external network or services after dependencies are installed.
 
 ## Copilot environment preparation
 
