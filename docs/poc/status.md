@@ -4,7 +4,7 @@
 execution or a billable agent run.
 
 Repository: [thinktankwebuser/agentic-order-management-api](https://github.com/thinktankwebuser/agentic-order-management-api).
-Current objective: review the implemented, disabled POC 1B manual documentation-maintenance foundation before considering execution approval. [POC 2 evidence](poc2-calibration-results.md) is complete. [POC 3 evidence](poc3-calibration-results.md) now demonstrates native automatic repair of a controlled CI regression on the same PR, followed by exact-head Verify and independent HTTP acceptance. GitHub main remains `77cd3ed3a879378be02a626443cd6774a6fcf9fb`; control PR #23 is closed without merge and has no net changes against its base. Implementation was separately authorised; this snapshot authorises no billable execution.
+Current objective: review the implemented, disabled POC 1B manual documentation-maintenance foundation before considering execution approval. [POC 2 evidence](poc2-calibration-results.md) is complete. [POC 3 evidence](poc3-calibration-results.md) now demonstrates native automatic repair of a controlled CI regression on the same PR, followed by exact-head Verify and independent HTTP acceptance. The audited main snapshot is `ed7f651c6f65ffdcfd9e03ace4db3778d35fdc62` and includes merged [PR #22](https://github.com/thinktankwebuser/agentic-order-management-api/pull/22) and [PR #24](https://github.com/thinktankwebuser/agentic-order-management-api/pull/24); control PR #23 is closed without merge and has no net changes against its base. Implementation was separately authorised; this snapshot authorises no billable execution.
 
 ## Last verified milestone
 
