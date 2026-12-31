@@ -1,10 +1,10 @@
-# Project status — POC 1B partial manual calibration
+# Project status — POC 1B supervised drift correction demonstrated
 
-**Verified 2026-12-31 (Sydney time).** GitHub main, the documentation audit run, draft PR #25 and activation variables were queried read-only. Governance rules below were verified during the earlier calibration; they were not changed by this update. This snapshot does not authorize roadmap
+**Verified 2026-12-31 (Sydney time).** GitHub main, both documentation audit runs, PRs #25/#27 and activation variables were queried read-only. Governance rules below were verified during the earlier calibration; they were not changed by this update. This snapshot does not authorize roadmap
 execution or a billable agent run.
 
 Repository: [thinktankwebuser/agentic-order-management-api](https://github.com/thinktankwebuser/agentic-order-management-api).
-Current objective: record the partial POC 1B calibration and refine the documentation-updater prompt before a separately approved experiment. [POC 2 evidence](poc2-calibration-results.md) and [POC 3 evidence](poc3-calibration-results.md) remain complete within their documented limits. The manual updater foundation merged in [PR #24](https://github.com/thinktankwebuser/agentic-order-management-api/pull/24). Its first supervised run completed, but missed substantive drift. No additional audit, schedule or activation is authorised by this update.
+Current objective: review [draft PR #27](https://github.com/thinktankwebuser/agentic-order-management-api/pull/27), which demonstrates supervised POC 1B drift correction after the partial first run. [POC 2 evidence](poc2-calibration-results.md) and [POC 3 evidence](poc3-calibration-results.md) remain complete within their documented limits. This branch adds a human-directed broken-link correction and the verified audit record. No further audit, schedule, activation or merge is authorised by this update.
 
 ## Last verified milestone
 
@@ -172,16 +172,15 @@ in **7m06s**, including a **3m24s** analysis job. Native publication created
 [draft PR #25](https://github.com/thinktankwebuser/agentic-order-management-api/pull/25)
 at `829d8c905df35271d27f7fdf27426ae8db42bfa8`. Its only change was one
 status paragraph updating the audited main revision; no substantive API or
-architecture correction was proposed. The PR remains open and unmerged, with no
-CI checks reported. The audit did not run npm verification.
+architecture correction was proposed. PR #25 was closed without merge on 2026-12-31; no
+CI checks were reported for its original audit head. The audit did not run npm verification.
 
 The publication path succeeded, but semantic coverage was **partial**: README and
-architecture still contradict implemented cancellation behavior and completed POC
-milestones. Those discrepancies are intentionally preserved for the next approved
-experiment. The prompt now requires an evidence-based assessment of every allowed
-document and excludes routine SHA/timestamp bookkeeping from material drift. This
-prompt change is uncalibrated; successful configuration checks do not prove that
-it fixes audit coverage.
+architecture still contradicted implemented cancellation behavior and completed POC
+milestones. Those discrepancies were preserved for the second approved experiment.
+[PR #26](https://github.com/thinktankwebuser/agentic-order-management-api/pull/26)
+then refined the prompt to assess every allowed document and exclude routine
+SHA/timestamp bookkeeping from material drift.
 
 Reported main model `mai-code-2` used **6.740530 AI credits**; detector
 `claude-haiku-5.5` used **0.830359**, total **7.570889**. Effective component
@@ -203,14 +202,55 @@ execution, not new infrastructure requirements. See the [controls and limitation
 2026-12-31. There is no schedule. This update changes no settings and authorises
 no additional billable execution or merge.
 
+## POC 1B successful supervised drift correction
+
+Exactly one subsequent [audit 52908759204](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52908759204)
+ran on `910f412c307db6c80a38f93b9e063987aa7950f8` after PR #26 merged.
+Attempt 1 succeeded in **6m35s**, including a **3m39s** analysis job and **1m22s**
+detection job. The agent identified and corrected the previously missed README
+and architecture claims about cancellation, independent review and completed POC
+milestones. It independently assessed status.md and proposed no change there.
+No routine SHA-only edits were proposed. Native publication created draft PR #27
+at original audit head `407484f659d1df006545623798bfc82011439ee2`, modifying
+only README.md and docs/architecture.md. No code, tests, dependencies, workflows,
+instructions or governance changes were observed in the published patch.
+
+| Component        | Actual model       | Reported AI credits | Verified runtime allowance |
+| ---------------- | ------------------ | ------------------: | -------------------------: |
+| Analysis         | `mai-code-2`       |           10.735940 |                         20 |
+| Threat detection | `claude-haiku-5.5` |            0.878817 |                          5 |
+| Total            |                    |       **11.614757** |                25 combined |
+
+Allowances were checked in repository variables before dispatch and in execution
+logs. Included-credit availability and blocked paid overage were maintainer
+confirmations; telemetry is not reconciled billing. No rerun was performed.
+Threat detection succeeded with prompt-injection, secret-leak and malicious-patch
+flags all false. Its known exit-143/cancelled ledger inconsistency recurred despite
+the successful job and valid verdict. The public MCP scope override and existing
+modify-only/publication-race limitations remain accepted limits of supervised
+execution, not guarantees of exact repository reads or unattended safety.
+
+Human review found one broken relative POC 3 evidence link in architecture,
+contradicting the agent's claim that all new local paths existed. This follow-up
+corrects the link on the same PR branch and records the result. The successful
+semantic outcome therefore required human correction before merge. The original
+audit ran no npm verification and its job-token publication produced no PR checks;
+the authorised human-directed follow-up runs repository verification and pushes
+to trigger ordinary PR CI. These follow-up edits are separate from the audited
+agent output. Human review and merge remain required; PR #27 is unmerged.
+
+After execution, `DOC_UPDATER_ENABLED=false` was verified and the prior **100/40**
+allowances restored. `LIVE_ASSIGNMENT_ENABLED=false` remains unchanged. Scheduling
+is absent. Accurate-documentation no-op, prohibited-patch rejection and duplicate
+publication scenarios remain uncalibrated; this result demonstrates one supervised
+drift-correction case, not general audit reliability.
+
 ## Next recommended action
 
-Review the prompt refinement and partial evidence through normal CI and human
-review. Before another separately approved experiment, resolve the open-PR gate
-(including draft PR #25), recheck activation, credentials and spending controls,
-and independently expect substantive corrections across the affected documents.
-An accurate-documentation no-op remains untested. Keep scheduling and live
-assignment disabled; preserve required Verify and human merge authority.
+Review the corrected draft PR #27 and its exact-head verification evidence before
+any human merge decision. Keep the updater, scheduling and live assignment
+disabled. Any additional calibration, including the accurate-documentation no-op,
+requires separate approval; no new infrastructure is required by this record.
 
 ## Updating this handoff
 
