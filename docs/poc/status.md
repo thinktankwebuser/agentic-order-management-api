@@ -1,10 +1,10 @@
-# Project status — POC 3 automatic repair demonstrated
+# Project status — POC 1B partial manual calibration
 
-**Verified 2026-12-29 (Sydney time).** Live GitHub main, issue/PR/check state and the live-assignment variable were queried read-only. Governance rules below were verified during the earlier calibration; they were not changed by this update. This snapshot does not authorize roadmap
+**Verified 2026-12-31 (Sydney time).** GitHub main, the documentation audit run, draft PR #25 and activation variables were queried read-only. Governance rules below were verified during the earlier calibration; they were not changed by this update. This snapshot does not authorize roadmap
 execution or a billable agent run.
 
 Repository: [thinktankwebuser/agentic-order-management-api](https://github.com/thinktankwebuser/agentic-order-management-api).
-Current objective: review the implemented, disabled POC 1B manual documentation-maintenance foundation before considering execution approval. [POC 2 evidence](poc2-calibration-results.md) is complete. [POC 3 evidence](poc3-calibration-results.md) now demonstrates native automatic repair of a controlled CI regression on the same PR, followed by exact-head Verify and independent HTTP acceptance. GitHub main remains `77cd3ed3a879378be02a626443cd6774a6fcf9fb`; control PR #23 is closed without merge and has no net changes against its base. Implementation was separately authorised; this snapshot authorises no billable execution.
+Current objective: record the partial POC 1B calibration and refine the documentation-updater prompt before a separately approved experiment. [POC 2 evidence](poc2-calibration-results.md) and [POC 3 evidence](poc3-calibration-results.md) remain complete within their documented limits. The manual updater foundation merged in [PR #24](https://github.com/thinktankwebuser/agentic-order-management-api/pull/24). Its first supervised run completed, but missed substantive drift. No additional audit, schedule or activation is authorised by this update.
 
 ## Last verified milestone
 
@@ -163,23 +163,54 @@ Repaired head `53a4b27985a2496c99b746494d5e35ea0dd215d1` passed [Verify 52433745
 
 Copilot watching was explicitly disabled through the API (204 response); no assignees remained. `LIVE_ASSIGNMENT_ENABLED=false` was reverified. Human activation, agent-workflow approval, acceptance dispatch, review and stopping remained part of the supervised experiment. Model selection, repair credits and exact hands-on time are unavailable. Enforced repair-attempt/time/credit limits and unrepairable-case escalation remain undemonstrated; this is successful automatic repair evidence, not proof of every POC 3 exit scenario. See the [complete record](poc3-calibration-results.md).
 
-## POC 1B manual foundation prepared
+## POC 1B partial manual calibration
 
-The [manual Documentation Updater](../../.github/workflows/doc-updater.md) reuses
-GitHub Agentics' reference, the existing pinned gh-aw compiler/runtime, read-only
-analysis and native safe-output draft PR publication. Only README.md,
-docs/architecture.md and this status page are permitted audit outputs. Accurate
-documentation requires a reasoned no-op. There is no schedule; execution remains
-gated off by `DOC_UPDATER_ENABLED`. No billable calibration has been dispatched.
+The [manual Documentation Updater](../../.github/workflows/doc-updater.md) ran once
+under maintainer supervision after PR #24 merged. [Run 52697028106](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52697028106)
+succeeded on dispatch snapshot `ed7f651c6f65ffdcfd9e03ace4db3778d35fdc62`
+in **7m06s**, including a **3m24s** analysis job. Native publication created
+[draft PR #25](https://github.com/thinktankwebuser/agentic-order-management-api/pull/25)
+at `829d8c905df35271d27f7fdf27426ae8db42bfa8`. Its only change was one
+status paragraph updating the audited main revision; no substantive API or
+architecture correction was proposed. The PR remains open and unmerged, with no
+CI checks reported. The audit did not run npm verification.
+
+The publication path succeeded, but semantic coverage was **partial**: README and
+architecture still contradict implemented cancellation behavior and completed POC
+milestones. Those discrepancies are intentionally preserved for the next approved
+experiment. The prompt now requires an evidence-based assessment of every allowed
+document and excludes routine SHA/timestamp bookkeeping from material drift. This
+prompt change is uncalibrated; successful configuration checks do not prove that
+it fixes audit coverage.
+
+Reported main model `mai-code-2` used **6.740530 AI credits**; detector
+`claude-haiku-5.5` used **0.830359**, total **7.570889**. Effective component
+allowances were **100/40**, rather than the proposed lower 20/5. These are framework
+telemetry, not reconciled billing; remaining included credits and blocked paid
+overage were maintainer confirmations. Threat detection succeeded with all three
+flags false. Its retry ledger nevertheless recorded exit 143/cancelled; job
+conclusion and valid verdict, rather than that inconsistent ledger alone, establish
+the observed detection outcome. No rerun was performed.
+
+The generic GitHub MCP reader logged an allowed-repository override to public
+scope. Exact repository-only reads are therefore not deterministically enforced
+by that setting; file claims must be checked against the dispatch checkout.
+Observed publication changed only the allowed status document. Native modify-only
+and external publication-race limitations remain known limits of supervised
+execution, not new infrastructure requirements. See the [controls and limitations](documentation-maintenance.md).
+
+`DOC_UPDATER_ENABLED=false` and `LIVE_ASSIGNMENT_ENABLED=false` were reverified on
+2026-12-31. There is no schedule. This update changes no settings and authorises
+no additional billable execution or merge.
 
 ## Next recommended action
 
-Review the foundation and its [explicit native-control limitations](documentation-maintenance.md)
-before considering activation. Modify-only patch enforcement, external
-publication-time duplicate races and an approved credit allowance remain blockers;
-no custom enforcement infrastructure or policy waiver is included. After those
-are resolved, separately authorise controlled manual drift/no-op/prohibited/duplicate
-calibration. Preserve required Verify and human merge authority.
+Review the prompt refinement and partial evidence through normal CI and human
+review. Before another separately approved experiment, resolve the open-PR gate
+(including draft PR #25), recheck activation, credentials and spending controls,
+and independently expect substantive corrections across the affected documents.
+An accurate-documentation no-op remains untested. Keep scheduling and live
+assignment disabled; preserve required Verify and human merge authority.
 
 ## Updating this handoff
 
