@@ -83,8 +83,24 @@ Record the dispatch SHA, audit window, source paths/SHAs and evidence links.
 If evidence cannot be obtained or contradicts itself, report the uncertainty
 through noop and make no unsupported edits.
 
-Only propose material corrections to README.md, docs/architecture.md and
-docs/poc/status.md. Preserve useful content and style. Do not create, delete,
+Read all three allowed documents in full: README.md, docs/architecture.md and
+docs/poc/status.md. Assess each independently against the dispatch checkout;
+finding a discrepancy in one document does not complete the audit. For each,
+check substantive claims about implemented API behavior, architecture, operational
+workflows and current versus planned/completed POC capabilities. Distinguish
+historical evidence from claims about current behavior. Cross-check relevant code,
+schemas, tests and workflow configuration, even when there are no recent merges.
+Do not stop after finding an easy status correction. Include a per-document
+assessment with the claims checked, source paths and evidence, and any material
+gaps or a reasoned no-change conclusion in the noop or draft PR report.
+
+Only propose corrections to substantive discrepancies in those three documents.
+Routine commit-SHA updates, audit timestamps and revision bookkeeping are not
+material drift and must not produce edits or a PR by themselves. Record the
+dispatch SHA in the audit report for provenance, not as a reason to update docs.
+Preserve historical source SHAs and evidence links. A wrong revision that changes
+a substantive claim may be corrected only with evidence explaining that impact.
+Preserve useful content and style. Do not create, delete,
 rename or replace files with symlinks. Other files, particularly instructions,
 skills, governance, decisions, roadmap, capability matrix, workflows, code, tests
 and dependencies, are protected. Report out-of-scope drift without editing it.
