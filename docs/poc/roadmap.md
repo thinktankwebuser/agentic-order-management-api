@@ -108,7 +108,7 @@ Implement and test these controls in a separately authorised ticket, first with 
 
 ## Scope constraints
 
-- No AWS. Hosting for POC 4 is undecided; choose a low-cost platform at that stage.
+- No AWS. POC 4's approved foundation uses a low-cost non-production x86 VM with Kamal, Docker, GHCR and Actions; Hetzner is preferred, subject to a separately approved quote and provisioning. See [deployment controls and demonstration](deployment.md). Infrastructure and live execution remain unauthorized until separately approved.
 - No database server, Docker or separate orchestration service for POC 1.
 - No automatic merge, unbounded retries, broad credentials, or weakening branch protection.
 - No custom dashboard, agent framework, multi-agent roles or Kubernetes unless a later phase justifies them.

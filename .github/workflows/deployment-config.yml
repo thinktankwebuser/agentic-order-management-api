@@ -1,0 +1,73 @@
+name: Deployment Configuration
+
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - config/deploy.yml
+      - .kamal/secrets
+      - .github/scripts/deploy.sh
+      - .github/scripts/deployment-smoke.ts
+      - .github/workflows/deploy.yml
+      - .github/workflows/deployment-config.yml
+      - src/**
+      - package*.json
+      - tsconfig*.json
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - config/deploy.yml
+      - .kamal/secrets
+      - .github/scripts/deploy.sh
+      - .github/scripts/deployment-smoke.ts
+      - .github/workflows/deploy.yml
+      - .github/workflows/deployment-config.yml
+      - src/**
+      - package*.json
+      - tsconfig*.json
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Validate shell and pinned Kamal configuration without SSH
+        env:
+          DEPLOY_HOST: 192.0.2.1
+          DEPLOY_IMAGE: thinktankwebuser/agentic-order-management-api
+          REGISTRY_USER: validation
+          KAMAL_REGISTRY_PASSWORD: unused-validation-placeholder
+        run: |
+          bash -n .github/scripts/deploy.sh
+          gem install kamal --version 2.13.0 --no-document --user-install
+          gem_bin="$(ruby -e 'print Gem.user_dir')/bin"
+          export PATH="$gem_bin:$PATH"
+          kamal config > /dev/null
+      - name: Build and independently smoke-test the container (no publication or deployment)
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          docker build --platform linux/arm64 --build-arg "REVISION=$GITHUB_SHA" --tag order-api:validation .
+          test "$(docker image inspect order-api:validation --format '{{.Architecture}}')" = arm64
+          docker image inspect order-api:validation --format 'ARM64 image size (bytes): {{.Size}}'
+          docker run -d --name order-api-validation -p 127.0.0.1:3108:3000 order-api:validation
+          trap 'docker logs order-api-validation; docker rm -f order-api-validation' EXIT
+          for ((attempt=0; attempt<30; attempt++)); do
+            if curl --fail --silent http://127.0.0.1:3108/health; then break; fi
+            sleep 1
+          done
+          SMOKE_URL=http://127.0.0.1:3108 node .github/scripts/deployment-smoke.ts
+          docker exec order-api-validation node -e 'if (process.arch !== "arm64") process.exit(1); console.log("Runtime architecture:", process.arch)'
+          docker stats --no-stream --format 'Smoke-test sample: memory={{.MemUsage}} CPU={{.CPUPerc}}' order-api-validation

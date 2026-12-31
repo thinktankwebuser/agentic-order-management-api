@@ -103,8 +103,17 @@ off; no schedule or billable evaluation is activated. See the [controls,
 limitations and activation blockers](docs/poc/documentation-maintenance.md).
 Existing Verify and human review remain required.
 
+## Non-production deployment foundation
+
+POC 4 adds a disabled, manual GitHub Actions deployment using Kamal, Docker and
+GHCR. A separately approved single VM is accessible through SSH only. Exact image
+digests, maintainer-controlled HTTP smoke tests and one rollback to the last verified
+release support a later software-recovery experiment with disposable in-memory data. Human
+environment approval is required; no server or deployment is activated by this
+foundation. See [provisioning, credentials and the controlled demonstration](docs/poc/deployment.md).
+
 ## Application boundaries
 
-Orders disappear on restart and are isolated per application instance. Memory use grows with created orders, and listing returns the entire unpaginated collection; this repository is for a single-process POC. Authentication, authorization, durable storage, pagination, and deployment infrastructure are outside the current scope. Run behind an appropriate trusted boundary if exposed beyond localhost.
+Orders disappear on restart and are isolated per application instance. Memory use grows with created orders, and listing returns the entire unpaginated collection; this repository is for a single-process POC. Authentication, authorization, durable storage, pagination, and production deployment are outside the current scope. The non-production foundation above requires a trusted SSH boundary; no public API access is enabled.
 
 See [architecture](docs/architecture.md), [governance](docs/governance.md), and [agent instructions](AGENTS.md).

@@ -1,0 +1,137 @@
+name: Deploy Non-production
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Main release, or the existing deliberately defective POC 2 control
+        type: choice
+        options: [main, cancellation-control]
+        default: main
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poc4-nonproduction
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && vars.POC4_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
+      packages: write
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+      digest: ${{ steps.image.outputs.digest }}
+    steps:
+      - name: Resolve exact candidate with successful Verify evidence
+        id: revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE: ${{ inputs.release }}
+          TRUSTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          sha="$TRUSTED_SHA"
+          if [[ "$RELEASE" == cancellation-control ]]; then
+            # Existing closed, never-merge POC 2 response-only cancellation control.
+            sha=b20eb3f25f136331d0f8926b8f2564f808326029
+          fi
+          gh api "repos/$GH_REPO/commits/$sha/check-runs" > "$RUNNER_TEMP/checks.json"
+          jq -e --arg sha "$sha" 'any(.check_runs[]; .name == "verify" and .head_sha == $sha and .conclusion == "success" and .app.slug == "github-actions")' "$RUNNER_TEMP/checks.json"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Check out trusted deployment files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Check out exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.revision.outputs.sha }}
+          path: candidate
+          persist-credentials: false
+      - name: Build and publish immutable image
+        id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.revision.outputs.sha }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          # Candidate code never receives the publishing token or an SSH key.
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          docker buildx build --platform linux/arm64 --provenance=false \
+            --file trusted/Dockerfile --build-arg "REVISION=$SHA" \
+            --tag "$image:$SHA" --metadata-file "$RUNNER_TEMP/image.json" --push candidate
+          digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/image.json")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: poc4-nonproduction
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DEPLOY_HOST: ${{ vars.POC4_HOST }}
+      DEPLOY_IMAGE: ${{ github.repository }}
+      REGISTRY_USER: ${{ github.actor }}
+      CANDIDATE_SHA: ${{ needs.build.outputs.sha }}
+      IMAGE_DIGEST: ${{ needs.build.outputs.digest }}
+      TRUSTED_SHA: ${{ github.sha }}
+    steps:
+      - name: Check out only trusted main deployment code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Install pinned deployment tool
+        run: |
+          gem install kamal --version 2.13.0 --no-document --user-install
+          echo "$(ruby -e 'print Gem.user_dir')/bin" >> "$GITHUB_PATH"
+      - name: Configure isolated SSH key and verified host identity
+        env:
+          SSH_KEY: ${{ secrets.POC4_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.POC4_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS" && test -n "$DEPLOY_HOST"
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/poc4
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<'SSH'
+          Host *
+            IdentityFile ~/.ssh/poc4
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile ~/.ssh/known_hosts
+            ForwardAgent no
+            BatchMode yes
+            ConnectTimeout 10
+            ServerAliveInterval 15
+            ServerAliveCountMax 2
+          SSH
+      - name: Deploy, independently verify, or roll back once
+        env:
+          KAMAL_REGISTRY_PASSWORD: ${{ github.token }}
+        run: bash .github/scripts/deploy.sh
+      - name: Remove deployment credentials
+        if: always()
+        run: rm -f ~/.ssh/poc4 ~/.ssh/known_hosts ~/.ssh/config

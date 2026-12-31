@@ -20,6 +20,6 @@ CI is a repeatable technical gate, not proof of every production property. Confi
 
 ## Security and operations
 
-Do not place secrets in source, fixtures, logs, or Actions configuration. Use pull_request (not pull_request_target) for PR checks, read-only workflow permissions, and checkout without persisted credentials. No publishing or deployment credentials are used.
+Do not place secrets in source, fixtures, logs, or Actions configuration. Use pull_request (not pull_request_target) for PR checks, read-only workflow permissions, and checkout without persisted credentials. The explicitly authorized POC 4 foundation scopes package publication to its isolated build job and SSH deployment credentials to a separate human-approved environment job. Deployment stays disabled pending separate provisioning and execution authorization; see [the deployment procedure](poc/deployment.md). Other workflows retain their existing permissions and governance.
 
 Report suspected vulnerabilities privately to the repository owner; provide reproduction details without posting credentials. Dependency updates should be scoped, reviewed, and verified with a regenerated lockfile. Before deployment, explicitly address access control, durable storage, capacity limits, and operational requirements in separate tickets.

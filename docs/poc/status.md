@@ -1,10 +1,24 @@
-# Project status — POC 1B supervised drift correction demonstrated
+# Project status — POC 4 deployment foundation
 
-**Verified 2026-12-31 (Sydney time).** GitHub main, both documentation audit runs, PRs #25/#27 and activation variables were queried read-only. Governance rules below were verified during the earlier calibration; they were not changed by this update. This snapshot does not authorize roadmap
-execution or a billable agent run.
+**Updated 2026-12-31 (Sydney time).** Main and PR #27's merge were verified for this
+foundation. Documentation audit and activation evidence below comes from the earlier
+POC 1B evaluation. Governance rules were verified during earlier calibrations and
+are not changed here. This snapshot does not authorize deployment, roadmap execution
+or a billable agent run.
 
 Repository: [thinktankwebuser/agentic-order-management-api](https://github.com/thinktankwebuser/agentic-order-management-api).
-Current objective: review [draft PR #27](https://github.com/thinktankwebuser/agentic-order-management-api/pull/27), which demonstrates supervised POC 1B drift correction after the partial first run. [POC 2 evidence](poc2-calibration-results.md) and [POC 3 evidence](poc3-calibration-results.md) remain complete within their documented limits. This branch adds a human-directed broken-link correction and the verified audit record. No further audit, schedule, activation or merge is authorised by this update.
+Current objective: review the minimal [POC 4 deployment foundation](deployment.md).
+[PR #27](https://github.com/thinktankwebuser/agentic-order-management-api/pull/27)
+merged at `97fee3754db5fd4eb3979497c72ec92fdbfa5f85`; its supervised POC 1B result
+is recorded below. [Main Verify](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52910505473)
+passed. [POC 2 evidence](poc2-calibration-results.md) and
+[POC 3 evidence](poc3-calibration-results.md) remain complete within their limits.
+The maintainer authorized this foundation and one PR, excluding provisioning,
+hosting charges and deployment activation. The implementation adds exact-digest
+deployment, independent HTTP smoke and a single automatic rollback to the last
+verified release, using native Kamal and Actions controls. No live deployment or
+rollback is demonstrated yet. Next: human review, then separately authorize the
+server/environment setup and controlled cancellation-regression experiment.
 
 ## Last verified milestone
 
