@@ -7,9 +7,9 @@ must authorize provisioning and each initial experiment.
 
 ## Architecture and boundaries
 
-One x86 Ubuntu 24.04 LTS VM, Docker, Kamal 2.13.0, GHCR and GitHub Actions. Prefer a
-small Hetzner VM (plan roughly EUR 6–10/month including IPv4, before tax; obtain a
-current console quote). DigitalOcean's USD 12/month 2 GiB VM is an alternative.
+The existing ARM64 Ubuntu 24.04 LTS Hetzner VM uses Docker, Kamal 2.13.0,
+GHCR and GitHub Actions. Reuse its approximately 4 GiB RAM and existing disk;
+no additional server, plan upgrade or hosting purchase is authorized.
 No AWS, database, load balancer, deployment dashboard or new orchestration layer.
 Build on the runner rather than the small VM. A single serving API instance uses
 synthetic orders only. Restart/replacement/rollback loses in-memory orders; rollback
@@ -28,7 +28,10 @@ cancellation while failing the persisted-state assertion.
 The build job has GHCR write permission, no SSH secret and no protected deployment
 environment. Candidate scripts run inside Docker build, without registry-token or
 SSH secret mounts; no candidate npm scripts run directly on the runner. Buildx
-publishes an amd64 image tagged by commit and returns its immutable manifest digest.
+publishes a single-platform ARM64 image tagged by commit and returns its immutable
+manifest digest. Build and container-validation jobs use native `ubuntu-24.04-arm`
+GitHub-hosted runners, with `linux/arm64` and Kamal `arch: arm64`. No emulation,
+multi-architecture build or existing self-hosted runner is used.
 Base image tags and Kamal's transitive gem dependencies are not fully reproducible;
 the resulting image digest identifies the actual deployed artifact, including them.
 
@@ -75,17 +78,19 @@ digest, prior release and recovery result. No live deployment is yet demonstrate
 
 ## Provisioning and configuration — later, separately authorized
 
-These are the exact setup steps for the proposed environment, **not instructions to
-execute as part of this foundation PR**.
+These are the setup steps for the existing server. Account, Docker and protected
+GitHub environment preparation were separately authorized; deployment remains a
+separate approval. Inspect existing configuration and skip completed steps rather
+than replacing credentials or changing shared workloads.
 
-1. In Hetzner Cloud, create a dedicated project and a firewall. Allow inbound TCP 22
-   only; keep TCP 80, 443 and 3000 closed on IPv4 and IPv6. GitHub-hosted runners have
-   changing addresses, so SSH may need Internet reachability with key-only access;
-   do not add automatic firewall mutation. Permit outbound traffic for DNS, HTTPS,
-   package installation and image pulls. Create one x86 Ubuntu 24.04 LTS VM, preferably
-   2 vCPU/4 GiB, with your existing administrator public key. Attach the firewall.
-   Approve the quoted price before creation; no volume, backup or load balancer is
-   needed for disposable synthetic data. Record its IPv4 address as `SERVER_IP`.
+1. Reuse the authorized existing ARM64 Ubuntu 24.04 LTS server; do not provision
+   another VM or modify its six `pure-innovation` runner services or workspaces.
+   Inspect capacity, Docker and firewall configuration before changes. Allow inbound
+   TCP 22 only; keep TCP 80, 443 and 3000 closed on IPv4 and IPv6. GitHub-hosted
+   runners have changing addresses, so SSH may need Internet reachability with
+   key-only access; do not add automatic firewall mutation. Verify provider firewall
+   protection separately. Permit outbound DNS, HTTPS and image pulls. Record its IPv4
+   address as `SERVER_IP`. Do not delete existing files to make room.
 2. On your workstation, generate a dedicated CI deployment key, never a personal key:
 
    ```sh
@@ -152,6 +157,25 @@ execute as part of this foundation PR**.
    Actions/hosting usage is not AI credit usage. Confirm included Actions capacity and
    blocked paid overage separately; the VM still incurs its approved hosting charge.
 
+## Shared-server capacity
+
+The read-only 2026-12-31 check found ARM64, approximately 6.56 GiB free disk (82%
+used) and 2.70 GiB available memory, no swap, and no Docker images or containers.
+All six existing runner services remained active. No image was pulled on the server.
+Builds happen on GitHub-hosted runners, not this shared host.
+
+For the two-release experiment, provisionally reserve 1.5 GiB disk for two runtime
+images, Kamal proxy, pull/unpack overhead and small container logs, plus 512 MiB
+memory for the API/proxy and transient replacement. These are conservative planning
+allowances, not measured production peaks or enforced limits. Configuration CI
+reports the actual ARM64 application image size and one post-smoke memory sample;
+proxy overhead and concurrent runner peaks remain unmeasured. Current headroom
+exceeds these allowances, leaving approximately 5 GiB disk and 2.2 GiB available
+memory. Recheck immediately before deployment and stop if shared workload growth
+consumes that reserve. Retained releases/logs accumulate because pruning is disabled;
+this is a bounded experiment, not a long-term capacity plan. No cleanup, runner
+changes, swap or additional storage is authorized.
+
 ## First controlled demonstration — separately approved
 
 1. Merge the foundation through human review and required Verify. Review provisioning
@@ -176,7 +200,8 @@ execute as part of this foundation PR**.
 `npm ci && npm run verify` includes real HTTP smoke tests against the API, rejection
 of the response-only cancellation control, and deterministic command-stub tests of
 promotion, one-shot rollback, failure and bootstrap behavior. `Deployment Configuration`
-CI validates Kamal configuration, builds the actual Docker image and runs HTTP smoke
+CI validates Kamal configuration, builds the actual native ARM64 Docker image,
+asserts image/runtime architecture and runs HTTP smoke
 against it without SSH, GHCR publication or deployment credentials. These checks do
 not prove remote SSH, registry authorization, protected environment configuration or
 live rollback; those remain the first supervised experiment's evidence.

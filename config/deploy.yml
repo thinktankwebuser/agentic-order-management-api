@@ -10,7 +10,7 @@ registry:
   password:
     - KAMAL_REGISTRY_PASSWORD
 builder:
-  arch: amd64
+  arch: arm64
 ssh:
   user: deploy
   config: true

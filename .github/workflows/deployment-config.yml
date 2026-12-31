@@ -34,7 +34,7 @@ permissions:
 
 jobs:
   container:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,7 +58,10 @@ jobs:
       - name: Build and independently smoke-test the container (no publication or deployment)
         run: |
           set -euo pipefail
-          docker build --build-arg "REVISION=$GITHUB_SHA" --tag order-api:validation .
+          test "$(uname -m)" = aarch64
+          docker build --platform linux/arm64 --build-arg "REVISION=$GITHUB_SHA" --tag order-api:validation .
+          test "$(docker image inspect order-api:validation --format '{{.Architecture}}')" = arm64
+          docker image inspect order-api:validation --format 'ARM64 image size (bytes): {{.Size}}'
           docker run -d --name order-api-validation -p 127.0.0.1:3108:3000 order-api:validation
           trap 'docker logs order-api-validation; docker rm -f order-api-validation' EXIT
           for ((attempt=0; attempt<30; attempt++)); do
@@ -66,3 +69,5 @@ jobs:
             sleep 1
           done
           SMOKE_URL=http://127.0.0.1:3108 node .github/scripts/deployment-smoke.ts
+          docker exec order-api-validation node -e 'if (process.arch !== "arm64") process.exit(1); console.log("Runtime architecture:", process.arch)'
+          docker stats --no-stream --format 'Smoke-test sample: memory={{.MemUsage}} CPU={{.CPUPerc}}' order-api-validation

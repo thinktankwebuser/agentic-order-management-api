@@ -120,7 +120,7 @@ Only the protected `poc4-nonproduction` job has an SSH key. It uses trusted main
 Kamal configuration and smoke assertions, a short-lived package-read token and strict
 host verification; no candidate checkout, agent or application receives that key.
 
-One non-production x86 VM runs Docker and Kamal's proxy bound to loopback, with
+The existing non-production ARM64 VM runs Docker and Kamal's proxy bound to loopback, with
 provider firewall protection and HTTP verification through an SSH tunnel. Native
 Kamal app boot/rollback and Actions concurrency avoid an orchestration layer. A small
 host record tracks the last HTTP-verified commit and image digest. A failed candidate
@@ -132,5 +132,6 @@ The runtime remains a single, unauthenticated in-memory API using synthetic data
 Deployments and rollback can lose all orders; software rollback is not data recovery.
 [Deployment procedure and limitations](poc/deployment.md) document provisioning,
 credential isolation, human approval and the existing defective cancellation control.
-Configuration CI builds and tests a local container without deployment credentials;
+Native ARM64 GitHub-hosted runners build the single-platform image and run container
+configuration CI without deployment credentials;
 no remote deployment or rollback has yet been demonstrated.

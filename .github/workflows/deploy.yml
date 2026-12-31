@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     if: github.ref == 'refs/heads/main' && vars.POC4_DEPLOY_ENABLED == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     permissions:
       contents: read
@@ -70,7 +70,7 @@ jobs:
           # Candidate code never receives the publishing token or an SSH key.
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io' EXIT
-          docker buildx build --platform linux/amd64 --provenance=false \
+          docker buildx build --platform linux/arm64 --provenance=false \
             --file trusted/Dockerfile --build-arg "REVISION=$SHA" \
             --tag "$image:$SHA" --metadata-file "$RUNNER_TEMP/image.json" --push candidate
           digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/image.json")
