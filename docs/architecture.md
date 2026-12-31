@@ -110,3 +110,27 @@ approved; there is no scheduled trigger. [Policy gaps and evaluation expectation
 remain explicit, including modify-only patch restrictions and publication-time
 duplicate races that the native controls do not fully enforce. No API behavior,
 application dependency, admission mechanism or merge authority changes.
+
+## POC 4 deployment foundation
+
+The manual, disabled-by-default Deploy Non-production workflow builds an exact main
+revision (or the explicit POC 2 cancellation control) using a trusted Dockerfile,
+publishes to GHCR and passes the immutable digest to a separate human-approved job.
+Only the protected `poc4-nonproduction` job has an SSH key. It uses trusted main
+Kamal configuration and smoke assertions, a short-lived package-read token and strict
+host verification; no candidate checkout, agent or application receives that key.
+
+One non-production x86 VM runs Docker and Kamal's proxy bound to loopback, with
+provider firewall protection and HTTP verification through an SSH tunnel. Native
+Kamal app boot/rollback and Actions concurrency avoid an orchestration layer. A small
+host record tracks the last HTTP-verified commit and image digest. A failed candidate
+gets one rollback attempt, followed by image identity and HTTP recovery checks;
+the failed candidate's workflow remains failed. Automatic pruning is omitted to
+retain the recovery image/container. Initial bootstrap has no known-good fallback.
+
+The runtime remains a single, unauthenticated in-memory API using synthetic data.
+Deployments and rollback can lose all orders; software rollback is not data recovery.
+[Deployment procedure and limitations](poc/deployment.md) document provisioning,
+credential isolation, human approval and the existing defective cancellation control.
+Configuration CI builds and tests a local container without deployment credentials;
+no remote deployment or rollback has yet been demonstrated.
