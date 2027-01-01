@@ -128,8 +128,9 @@ controls do not establish general success rates or prompt-injection robustness.
 Public finite acceptance tests are not secret holdouts. Some raw HTTP evidence
 remains under temporary local paths; expiring Actions artifacts are not a durable
 audit archive. Documentation publication retains known repository-scope,
-modify-only and external-race limitations. Neither the ten-minute repair timeout
-nor a per-PR spending/attempt ceiling was tested to exhaustion. In-memory order
+modify-only and external-race limitations. The ten-minute job timeout in the Copilot setup workflow was retained; this trial
+did not establish a session-wide deadline or test timeout exhaustion. A per-PR
+spending/attempt ceiling was not demonstrated. In-memory order
 loss on restart/rollback remains intentional; the existing server's current health
 and capacity were not rechecked for this documentation task.
 
