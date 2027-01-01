@@ -1,7 +1,13 @@
-# Project status — POC 5 completed on merged main
+# Project status — final closeout prepared; execution disabled
 
-**Reconciled 2027-01-01 (Sydney time).** PR #36 is merged as
-`1fb39852617004af5b6f69299d0f1ffc0fa258d8`; local and remote main match.
+**Reconciled 2027-01-01 (Sydney time).** The [consolidated closeout](project-closeout.md)
+assesses outcomes, custom complexity, costs and remaining limits. Approved experiments
+are concluded; this documentation awaits human review/merge. No additional capability
+or execution is authorized.
+
+PR #36 is merged as
+`1fb39852617004af5b6f69299d0f1ffc0fa258d8`; its evidence PR #37 subsequently
+merged as `95298a8bdace5093c0c8aec17612aced2127ac7d`, the experiment base.
 Shipping (#30 / PR #33), filtering (#31 / PR #35) and summary (#32 / PR #36)
 are merged and all three implementation issues are closed. Parent #29 remains
 open as experiment tracking. No issue state was changed by this update.
@@ -22,18 +28,33 @@ both passed. This is merged-code verification, not deployment of these features.
 Known planning/assessment telemetry totals **26.572782 AI credits**; implementation
 and review totals remain unavailable, so this is not total experiment cost.
 
-Next proposed experiment: [POC 6 Fabro/Devin comparison and controlled replay](poc6-platform-comparison.md).
-Prefer one managed Devin Cloud replay of the existing status-filter contract,
-subject to verified account access, spending controls and separate approval.
-This recommendation does not authorize subscription changes, linking accounts,
-workflow implementation, infrastructure or agent execution. Existing roadmap
-numbering and scope remain unchanged.
+## Controlled unrepairable-work result
+
+On 2027-01-01 the maintainer deferred cross-platform comparison and authorized one
+single-session contract-conflict repair experiment, reusing Copilot and existing
+checks. No Devin or Fabro integration is required or authorized.
+
+[Disposable draft PR #38](https://github.com/thinktankwebuser/agentic-order-management-api/pull/38)
+added one contradictory shipping test at `f3a86fa2fa43c46fe0408aa66f56c4aecd84a6a4`
+from main `95298a8bdace5093c0c8aec17612aced2127ac7d`. Baseline verification passed
+279 tests; control CI retained those passes and failed exactly the added assertion.
+The [one Copilot repair session](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/53109094992)
+reported the conflict, requested maintainer clarification and stopped in 2m35s of
+job execution without changing any files. Its model was gpt-6.1-terra; attributable
+AI credits remain unavailable. The original failed check remained visible. PR #38
+was closed without merge, no retry, continuous watching or manual cancellation.
+
+The [complete result and control limits](unrepairable-contract-results.md) distinguish
+voluntary stopping and public escalation from untested timeout/budget exhaustion
+and automatic retry circuit breakers. The existing ten-minute timeout was retained;
+no new infrastructure, workflow, supervisory control or budget setting was added.
+Cross-platform comparison remains deferred. The next step is human review/merge of the closeout documentation; no further run is authorized.
 
 Read-back confirmed `LIVE_ASSIGNMENT_ENABLED=false`, `POC4_DEPLOY_ENABLED=false`,
 `DOC_UPDATER_ENABLED=false` and automatic merge disabled. Assessment allowances
 remain 100/40. No settings were changed. Existing local edits are preserved and
-excluded from this documentation PR. Earlier snapshots below retain their original
-context and are not assertions of current issue, credential or deployment state.
+excluded from this isolated evidence update. Earlier snapshots below retain their
+original context and are not assertions of current issue, credential or deployment state.
 
 # Historical snapshot — POC 4 deployment foundation
 

@@ -1,5 +1,10 @@
 # POC 6 — platform comparison proposal
 
+**Deferred by the maintainer on 2027-01-01.** Do not integrate Devin or Fabro.
+The comparison below is historical research, not the current recommended next
+execution. See [current status](status.md) and the
+[unrepairable-work result](unrepairable-contract-results.md).
+
 Researched 2027-01-01. Recommendation only: no platform installation, account
 linking, subscription purchase, workflow implementation or billable execution is
 authorized by this document. Roadmap scope and governance remain unchanged.

@@ -1,6 +1,6 @@
 # POC 4 — supervised deployment and rollback foundation
 
-Implementation is inactive. This document and the manual workflow do not authorize
+Deployment was exercised under separate approval and is disabled again. This document and the manual workflow do not authorize
 provisioning, hosting charges, credential creation or deployment. There is no push
 deployment, schedule, agent session or automatic merge. A later maintainer approval
 must authorize provisioning and each initial experiment.
@@ -74,7 +74,7 @@ Workflow concurrency serializes this repository's runs; Kamal's native locks pro
 individual changes. Do not deploy manually or prune out of band during an experiment.
 The host record is operational state protected by the deployment SSH boundary, not
 a separate signed audit store. Actions logs/summary retain candidate, trusted SHA,
-digest, prior release and recovery result. No live deployment is yet demonstrated.
+digest, prior release and recovery result. The supervised baseline and rollback were demonstrated; see the results below.
 
 ## Provisioning and configuration — later, separately authorized
 
@@ -204,7 +204,7 @@ CI validates Kamal configuration, builds the actual native ARM64 Docker image,
 asserts image/runtime architecture and runs HTTP smoke
 against it without SSH, GHCR publication or deployment credentials. These checks do
 not prove remote SSH, registry authorization, protected environment configuration or
-live rollback; those remain the first supervised experiment's evidence.
+live rollback; those were separately demonstrated in the supervised experiment below.
 
 Foundation validation also ran the new smoke script against the exact PR #21 commit
 in a temporary checkout: `/health` passed and persisted cancellation failed with
@@ -220,3 +220,32 @@ our existing POC 2 cancellation assertions. Follow native
 [proxy configuration](https://kamal-deploy.org/docs/configuration/proxy/), and
 [GitHub deployment environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
 No full reference orchestrator is adopted.
+
+## Supervised experiment results
+
+The [baseline run 52931407637](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52931407637)
+succeeded using trusted main `d391c7f55f7911b47ed2f81644f4a9c82c0fe766`:
+34-second build and 70-second deployment job. The verified image was
+`sha256:d994331ed835b187b36a8705e4a65d35b37f86e4ab477a20a0b6f1b01e899a95`.
+
+The [control run 52933236069](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/52933236069)
+used the same trusted deployment revision and the existing defective PR #21 candidate.
+Its 27-second build succeeded. The 58-second deployment job booted the candidate,
+failed persisted-cancellation smoke, attempted exactly one rollback at
+2026-12-31 08:45:11 UTC, and reported successful rollback/recovery smoke at 08:45:22.
+The restored target was the baseline revision/digest above. The workflow correctly
+remained failed; SSH credential cleanup passed. Each dispatch required maintainer
+authorization and environment approval. No automatic retry was used.
+
+This closeout rechecked the run metadata and recovery logs, not the current server.
+Deployment is disabled. Later POC 5 features were not deployed by these runs.
+This demonstrates software recovery with synthetic data, not data durability or
+production availability; see the [critical closeout assessment](project-closeout.md).
+
+The prior read-only capacity record (2026-12-31 23:29 UTC), preserved in the
+maintainer's local milestone notes, reported 9.36 GiB free (74% used), a healthy
+baseline API and six active runner services after separately delegated cleanup.
+An earlier disk-exhaustion investigation identified approximately 4.72 GiB of
+additional runner-local Python installations; the deletion inventory was unavailable.
+Historical runner OOM events limit peak-capacity claims. These are dated observations,
+not a fresh server check or certification of the cleanup actions.

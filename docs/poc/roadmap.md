@@ -6,6 +6,12 @@ Build a reusable, low-cost reference system for autonomous engineering: an autho
 
 The application is a deliberately small Order Management REST API. Repository preparation may use workstation Codex. The autonomous execution being evaluated must run independently of the workstation. The first implementation uses GitHub Copilot cloud agent and GitHub Agentic Workflows (gh-aw); other platforms are evaluated later. Keep the previous [Copilot reference repository](https://github.com/thinktankwebuser/copilot-coding-agent-reference) unchanged.
 
+## Closeout disposition
+
+The [2027-01-01 closeout assessment](project-closeout.md) records demonstrated and
+partial outcomes. POC 6 remains deferred; untested scenarios below are retained as
+original intent, not an active backlog or permission to continue execution.
+
 ## Roadmap
 
 | POC | Capability / deliverable                                                                                                                                                                      | Exit evidence                                                                                                                                                             |
@@ -17,6 +23,12 @@ The application is a deliberately small Order Management REST API. Repository pr
 | 4   | Ticket to live application: controlled merge, platform-neutral deployment, smoke tests, rollback                                                                                              | Verified code reaches a non-production live environment. A failed deployment prevents promotion or triggers recovery; deployed revision is demonstrated.                  |
 | 5   | Backlog orchestration: decomposition, dependency-aware scheduling, concurrent isolated execution                                                                                              | Independent tickets can run together; dependencies wait for completed prerequisites; conflicting work is reconciled.                                                      |
 | 6   | Platform comparison: use the same task contracts, acceptance harness and budgets across Copilot, Fabro, ProPR and Devin where feasible                                                        | Comparable success, reliability, human effort, cost, latency and governance results. A provider change does not require rewriting the application.                        |
+
+**Maintainer update, 2027-01-01:** POC 6 cross-platform comparison is deferred.
+Do not integrate Devin or Fabro. The original comparison scope above is retained
+as deferred planning, not an execution requirement. The separately authorized
+[unrepairable-work experiment](unrepairable-contract-results.md) addresses remaining
+POC 3 stopping/escalation evidence using existing GitHub capabilities.
 
 Dependencies: implement POCs 1, 2 and 3, then POC 1B, then POCs 4–6. Numbering and capability scopes are unchanged. Do not implement a later phase merely because its design is described here. Update the roadmap only when the maintainer agrees to a scope change. See [capability matrix](capability-matrix.md) and [current status](status.md).
 

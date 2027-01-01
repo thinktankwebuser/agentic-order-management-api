@@ -2,6 +2,9 @@
 
 This is the project's deduplicated synthesis of 11 repository/framework reviews (December 2026). The capability IDs are stable planning references. Phase numbers refer to the [roadmap](roadmap.md). The mapping reflects reviewed designs, implementations and examples; it is not a certification that every repository implements all associated controls or that those controls have proven enterprise adoption.
 
+The [closeout assessment](project-closeout.md) distinguishes demonstrated, partial
+and deferred outcomes; the catalog below is not a completion checklist.
+
 ## Capabilities
 
 | ID  | Capability                                             | Supporting references                                               | First phase |
@@ -59,7 +62,7 @@ implementation and mocked assignment tests. The [supervised end-to-end experimen
 
 ## POC 1B evidence boundary
 
-C21 adds scheduled, evidence-based documentation maintenance after POC 3; it does not replace or expand POCs 1–6 or change C01–C20. The official doc-updater was inspected on 2026-12-25 as an implementation reference, not evidence of execution in this repository. Its non-draft PR default and open-PR cap do not satisfy our draft-only and duplicate-prevention requirements. [POC 1B](roadmap.md#poc-1b--autonomous-documentation-maintenance) defines the restricted allowlist, protected instructions, read-only analysis, separate authorised publication, no automatic merge, execution limits, cost tracking and acceptance scenarios. These remain planned controls until implemented and demonstrated.
+C21 adds scheduled, evidence-based documentation maintenance after POC 3; it does not replace or expand POCs 1–6 or change C01–C20. The official doc-updater was inspected on 2026-12-25 as an implementation reference, not evidence of execution in this repository. Its non-draft PR default and open-PR cap do not satisfy our draft-only and duplicate-prevention requirements. [POC 1B](roadmap.md#poc-1b--autonomous-documentation-maintenance) defines the restricted allowlist, protected instructions, read-only analysis, separate authorised publication, no automatic merge, execution limits, cost tracking and acceptance scenarios. The [implemented updater and supervised results](documentation-maintenance.md) demonstrate drift correction with human link repair. Scheduling, accurate-documentation no-op, prohibited-patch rejection and duplicate scenarios remain uncalibrated; documented native enforcement limitations remain.
 
 ## POC 2 evidence boundary
 
@@ -67,7 +70,7 @@ C12 was demonstrated by native Copilot review of the cancellation candidate. C13
 
 ## POC 3 evidence boundary
 
-The [POC 2 calibration](poc2-calibration-results.md) records successful human-triggered review repair. The separate [POC 3 control](poc3-calibration-results.md) demonstrates native automatic CI repair on the same PR: one-line correction, unchanged tests and protected files, exact-head Verify and trusted HTTP acceptance. Copilot watching was disabled afterward and the zero-net-diff control PR closed without merge. Enforced attempt/time/credit limits and unrepairable-case escalation remain undemonstrated; the successful supervised trial is not general unattended-operation evidence.
+The [POC 2 calibration](poc2-calibration-results.md) records successful human-triggered review repair. The separate [POC 3 control](poc3-calibration-results.md) demonstrates native automatic CI repair on the same PR: one-line correction, unchanged tests and protected files, exact-head Verify and trusted HTTP acceptance. Copilot watching was disabled afterward and the zero-net-diff control PR closed without merge. The later [unrepairable contract-conflict experiment](unrepairable-contract-results.md) demonstrated one explicitly requested session recognizing conflicting requirements, preserving all files and stopping with a public maintainer blocker report. Watching stayed disabled and the PR closed without merge. The existing ten-minute timeout was retained, but timeout/budget exhaustion and an enforced multi-session retry circuit breaker remain untested or unsupported; neither trial establishes general unattended-operation evidence.
 
 ## POC 5 evidence boundary
 
@@ -82,6 +85,6 @@ acceptance. All three features are merged and verified at
 Dependency release, approvals and merges remained human-controlled. Automatic
 blocked-assignment prevention and dependent-task release were not tested; no
 custom dependency controller was built. C19 cost evidence is partial. The
-[POC 6 comparison](poc6-platform-comparison.md) proposes portability across execution
-platforms; one replay cannot establish automatic model routing or a general
-platform ranking.
+[POC 6 comparison](poc6-platform-comparison.md), deferred by the maintainer on
+2027-01-01, originally proposed portability across execution platforms; one replay
+cannot establish automatic model routing or a general platform ranking.
