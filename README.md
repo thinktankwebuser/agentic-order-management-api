@@ -18,14 +18,15 @@ The server defaults to `127.0.0.1:3000`. Set `HOST` and `PORT` to override; `POR
 
 ## HTTP contract
 
-| Endpoint                  | Success                               | Failure                                                                       |
-| ------------------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
-| `GET /health`             | `200 {"status":"ok"}`                 | —                                                                             |
-| `POST /orders`            | `201` order; `Location: /orders/{id}` | `400` invalid JSON/body, `413` body over 64 KiB, `415` unsupported media type |
-| `GET /orders`             | `200 {"orders":[...]}`                | `400` query parameters                                                        |
-| `GET /orders/:id`         | `200` order                           | `400` malformed UUID, `404` unknown UUID                                      |
-| `POST /orders/:id/cancel` | `200` cancelled order                 | `400` malformed UUID, body or query parameters; `404` unknown UUID            |
-| `GET /openapi.json`       | `200` generated OpenAPI document      | —                                                                             |
+| Endpoint                  | Success                               | Failure                                                                                   |
+| ------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `GET /health`             | `200 {"status":"ok"}`                 | —                                                                                         |
+| `POST /orders`            | `201` order; `Location: /orders/{id}` | `400` invalid JSON/body, `413` body over 64 KiB, `415` unsupported media type             |
+| `GET /orders`             | `200 {"orders":[...]}`                | `400` query parameters                                                                    |
+| `GET /orders/:id`         | `200` order                           | `400` malformed UUID, `404` unknown UUID                                                  |
+| `POST /orders/:id/cancel` | `200` cancelled order                 | `400` malformed UUID, body or query parameters; `404` unknown UUID; `409` shipped order   |
+| `POST /orders/:id/ship`   | `200` shipped order                   | `400` malformed UUID, body or query parameters; `404` unknown UUID; `409` cancelled order |
+| `GET /openapi.json`       | `200` generated OpenAPI document      | —                                                                                         |
 
 Unexpected application errors return `500` with a generic message. Errors use `{ "statusCode": 400, "error": "Bad Request", "message": "..." }`. Health is process liveness; storage is local memory.
 
@@ -36,10 +37,11 @@ curl -i -X POST http://127.0.0.1:3000/orders \
   -d '{"items":[{"sku":"SKU-001","quantity":2}]}'
 curl -i http://127.0.0.1:3000/orders
 curl -i http://127.0.0.1:3000/orders/REPLACE_WITH_RETURNED_UUID
+curl -i -X POST http://127.0.0.1:3000/orders/REPLACE_WITH_RETURNED_UUID/ship
 curl -i -X POST http://127.0.0.1:3000/orders/REPLACE_WITH_RETURNED_UUID/cancel
 ```
 
-An order contains a generated UUID `id`, `items`, a `PENDING` or `CANCELLED` status, and an ISO 8601 UTC `createdAt` timestamp. Cancelling a pending order persists the `CANCELLED` status without changing its ID, items, or creation timestamp. Repeated cancellation returns the same cancelled order. UUID lookup and cancellation are case-insensitive; the returned ID retains its original representation. Cancellation accepts no body or query parameters. Requests accept only `items`, with 1–100 entries. Each item has only a nonblank SKU (1–128 characters) and a positive safe integer quantity. Numeric strings, fractional quantities, and extra properties are rejected. Repeated SKUs remain separate items. No inventory or SKU lookup is performed.
+An order contains a generated UUID `id`, `items`, a `PENDING`, `CANCELLED`, or `SHIPPED` status, and an ISO 8601 UTC `createdAt` timestamp. Cancelling a pending order persists `CANCELLED`; shipping a pending order persists `SHIPPED`. Both transitions preserve the order's ID, items, and creation timestamp, and repeating the same transition returns the unchanged order. Shipping a cancelled order and cancelling a shipped order return `409` without changing the order. UUID lookup, cancellation, and shipping are case-insensitive; the returned ID retains its original representation. Cancellation and shipping accept no body or query parameters; empty chunked request framing is allowed, but any body content is rejected. Requests accept only `items`, with 1–100 entries. Each item has only a nonblank SKU (1–128 characters) and a positive safe integer quantity. Numeric strings, fractional quantities, and extra properties are rejected. Repeated SKUs remain separate items. No inventory or SKU lookup is performed.
 
 Listing returns all orders in the current instance in insertion order, oldest first; an empty instance returns `{"orders":[]}`. It accepts no query parameters and has no filtering, sorting options, or pagination.
 
