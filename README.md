@@ -2,6 +2,8 @@
 
 A minimal REST API and engineering harness for an autonomous software engineering POC. Uses Fastify, strict TypeScript, JSON Schema, OpenAPI 3, and an in-memory repository.
 
+**Case study:** [Agentic Software Engineering with GitHub](docs/agentic-software-engineering.md) — how we used cloud agents, independent verification and human approvals to deliver and operate software.
+
 ## Requirements and quick start
 
 Node.js 26 LTS is the supported runtime for local development and CI. `.nvmrc` selects Node 26 when using nvm. Use npm 11 (>=11 <12); npm 12 requires a separate reviewed policy change. The repository enables strict engine checks, so other Node or npm major versions are rejected during installation. Check `node --version` and `npm --version` before installing dependencies.
