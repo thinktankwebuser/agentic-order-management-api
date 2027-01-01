@@ -41,7 +41,7 @@ export const orderListSchema = {
 export const orderListQuerySchema = {
   type: 'object',
   additionalProperties: false,
-  properties: {},
+  properties: { status: orderSchema.properties.status },
 } as const;
 
 export const orderParamsSchema = {
@@ -63,4 +63,5 @@ export const errorSchema = {
 
 export type CreateOrder = FromSchema<typeof createOrderSchema>;
 export type Order = FromSchema<typeof orderSchema>;
+export type OrderListQuery = FromSchema<typeof orderListQuerySchema>;
 export type OrderParams = FromSchema<typeof orderParamsSchema>;
