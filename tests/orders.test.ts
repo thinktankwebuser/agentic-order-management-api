@@ -67,6 +67,26 @@ describe('in-memory repository', () => {
     expect(await repository.findById(second.id)).toEqual(second);
   });
 
+  it('returns an isolated mixed-status snapshot in insertion order', async () => {
+    const repository = new InMemoryOrderRepository();
+    const orders = ['first', 'second', 'third'].map((sku) =>
+      createOrder({ items: [{ sku, quantity: 1 }] }),
+    );
+    for (const order of orders) await repository.save(order);
+    await repository.shipById(orders[0]!.id);
+    await repository.cancelById(orders[1]!.id);
+    const expected = [
+      { ...orders[0]!, status: 'SHIPPED' },
+      { ...orders[1]!, status: 'CANCELLED' },
+      orders[2],
+    ];
+    const snapshot = await repository.findAll();
+    expect(snapshot).toEqual(expected);
+    snapshot[0]!.status = 'PENDING';
+    snapshot.reverse();
+    expect(await repository.findAll()).toEqual(expected);
+  });
+
   it('cancels an order by ID once and returns the cancelled order idempotently', async () => {
     const repository = new InMemoryOrderRepository();
     const order = createOrder({ items: [{ sku: 'SKU-1', quantity: 2 }] });

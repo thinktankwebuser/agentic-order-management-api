@@ -38,10 +38,34 @@ export const orderListSchema = {
   properties: { orders: { type: 'array', items: orderSchema } },
 } as const;
 
+export const orderSummarySchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['counts'],
+  properties: {
+    counts: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['PENDING', 'SHIPPED', 'CANCELLED'],
+      properties: {
+        PENDING: { type: 'integer', minimum: 0 },
+        SHIPPED: { type: 'integer', minimum: 0 },
+        CANCELLED: { type: 'integer', minimum: 0 },
+      },
+    },
+  },
+} as const;
+
 export const orderListQuerySchema = {
   type: 'object',
   additionalProperties: false,
   properties: { status: orderSchema.properties.status },
+} as const;
+
+export const orderSummaryQuerySchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {},
 } as const;
 
 export const orderParamsSchema = {
