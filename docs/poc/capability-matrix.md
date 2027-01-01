@@ -68,3 +68,20 @@ C12 was demonstrated by native Copilot review of the cancellation candidate. C13
 ## POC 3 evidence boundary
 
 The [POC 2 calibration](poc2-calibration-results.md) records successful human-triggered review repair. The separate [POC 3 control](poc3-calibration-results.md) demonstrates native automatic CI repair on the same PR: one-line correction, unchanged tests and protected files, exact-head Verify and trusted HTTP acceptance. Copilot watching was disabled afterward and the zero-net-diff control PR closed without merge. Enforced attempt/time/credit limits and unrepairable-case escalation remain undemonstrated; the successful supervised trial is not general unattended-operation evidence.
+
+## POC 5 evidence boundary
+
+The [completed fulfillment experiment](poc5-results.md) demonstrates C05 planning
+and native issue relationships, C09 concurrent isolated coding (149 seconds of
+B/C job overlap), C03 persisted-state assignment confirmation and C11–C13
+independent verification. Combined checks detected a query-contract integration
+defect despite green standalone candidates; supervised repair passed unchanged
+acceptance. All three features are merged and verified at
+`1fb39852617004af5b6f69299d0f1ffc0fa258d8`.
+
+Dependency release, approvals and merges remained human-controlled. Automatic
+blocked-assignment prevention and dependent-task release were not tested; no
+custom dependency controller was built. C19 cost evidence is partial. The
+[POC 6 comparison](poc6-platform-comparison.md) proposes portability across execution
+platforms; one replay cannot establish automatic model routing or a general
+platform ranking.
