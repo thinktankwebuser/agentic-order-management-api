@@ -1,4 +1,41 @@
-# Project status — POC 4 deployment foundation
+# Project status — POC 5 completed on merged main
+
+**Reconciled 2027-01-01 (Sydney time).** PR #36 is merged as
+`1fb39852617004af5b6f69299d0f1ffc0fa258d8`; local and remote main match.
+Shipping (#30 / PR #33), filtering (#31 / PR #35) and summary (#32 / PR #36)
+are merged and all three implementation issues are closed. Parent #29 remains
+open as experiment tracking. No issue state was changed by this update.
+
+The [final POC 5 evidence](poc5-results.md) records native requirements planning,
+maintainer-verified dependency sequencing, 149 seconds of concurrent B/C execution,
+successful persisted-state assignment confirmation after PR #34, integration-defect
+detection and same-PR repair. Human approvals, clarification, reconciliation,
+review and merges are recorded. Automatic dependency blocking/release was not
+implemented or tested; native dependency metadata is not proof of enforcement.
+
+At the merged revision, Node v26.15.1/npm 11.21.3 clean installation and full
+verification passed: lint, formatting, strict typecheck, **279 tests** and build.
+Seven unchanged independent HTTP tests verified combined shipping, filtering and
+summary behavior. [Main Verify](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/53105406501)
+and [container configuration CI](https://github.com/thinktankwebuser/agentic-order-management-api/actions/runs/53105406488)
+both passed. This is merged-code verification, not deployment of these features.
+Known planning/assessment telemetry totals **26.572782 AI credits**; implementation
+and review totals remain unavailable, so this is not total experiment cost.
+
+Next proposed experiment: [POC 6 Fabro/Devin comparison and controlled replay](poc6-platform-comparison.md).
+Prefer one managed Devin Cloud replay of the existing status-filter contract,
+subject to verified account access, spending controls and separate approval.
+This recommendation does not authorize subscription changes, linking accounts,
+workflow implementation, infrastructure or agent execution. Existing roadmap
+numbering and scope remain unchanged.
+
+Read-back confirmed `LIVE_ASSIGNMENT_ENABLED=false`, `POC4_DEPLOY_ENABLED=false`,
+`DOC_UPDATER_ENABLED=false` and automatic merge disabled. Assessment allowances
+remain 100/40. No settings were changed. Existing local edits are preserved and
+excluded from this documentation PR. Earlier snapshots below retain their original
+context and are not assertions of current issue, credential or deployment state.
+
+# Historical snapshot — POC 4 deployment foundation
 
 **Updated 2026-12-31 (Sydney time).** Main and PR #27's merge were verified for this
 foundation. Documentation audit and activation evidence below comes from the earlier
@@ -37,7 +74,7 @@ invoice reconciliation. The maintainer confirmed included credits and blocked pa
 usage; repository variables retain approved 100/40 component allowances and default
 model selectors. These facts do not authorize another billable run.
 
-## Current work and limits
+## Historical assessment work and limits
 
 The [calibration review](calibration-review.md) found that the original generic MCP
 reader did not deterministically enforce exact repository/revision boundaries.
@@ -259,7 +296,7 @@ is absent. Accurate-documentation no-op, prohibited-patch rejection and duplicat
 publication scenarios remain uncalibrated; this result demonstrates one supervised
 drift-correction case, not general audit reliability.
 
-## Next recommended action
+## Historical next action at the POC 1B snapshot
 
 Review the corrected draft PR #27 and its exact-head verification evidence before
 any human merge decision. Keep the updater, scheduling and live assignment
