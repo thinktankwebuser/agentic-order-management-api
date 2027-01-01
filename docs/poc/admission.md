@@ -120,8 +120,15 @@ GraphQL `suggestedActors(capabilities: [CAN_BE_ASSIGNED])` query. The fixed repo
 complete pagination, error-free response and unique `copilot-swe-agent` Bot with a
 nonempty ID are required; incomplete evidence fails closed. The REST assignment
 payload retains its separate `copilot-swe-agent[bot]` login.
-Confirmation requires a REST assignee of type `Bot` whose `node_id` matches the
-Copilot bot ID verified by the eligibility query. GitHub returned REST login
+Confirmation uses the persisted issue state, never the immediate assignment response:
+a REST assignee of type `Bot` must have a `node_id` matching the Copilot bot ID
+verified by the eligibility query, and the issue number must match. After the one
+POST, including an HTTP error, malformed response or transport timeout, the adapter
+performs at most three GETs two seconds apart (15-second timeout per request).
+It stops on confirmation or fails uncertain with the reservation intact; it never
+repeats the POST. Status/request IDs and response-shape/identity-match booleans are
+logged without raw bodies, error text or credentials. Historical POST responses
+were not retained, so the precise original response discrepancy remains unproven. GitHub returned REST login
 `Copilot` during the first live experiment; the request alias
 `copilot-swe-agent[bot]` is not a reliable confirmation identity.
 It rechecks the issue and main, writes a durable reservation comment, then rechecks

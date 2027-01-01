@@ -603,6 +603,7 @@ describe('one-shot assignment adapter (mock APIs only)', () => {
   }
   function apiFixture(e: Evidence) {
     let reserved = false;
+    let assigned = false;
     let reservationBody: unknown;
     return vi.fn((path: string, method = 'GET', body?: unknown) =>
       Promise.resolve(
@@ -629,11 +630,19 @@ describe('one-shot assignment adapter (mock APIs only)', () => {
             reservationBody = (body as { body: string }).body;
             return { id: 999 };
           }
-          if (path.endsWith('/assignees') && method === 'POST')
+          if (path.endsWith('/assignees') && method === 'POST') {
+            assigned = true;
             return {
               assignees: [{ login: 'Copilot', type: 'Bot', node_id: 'BOT_ID' }],
             };
-          return { ...e.issue, comments: reserved ? 1 : 0 };
+          }
+          return {
+            ...e.issue,
+            comments: reserved ? 1 : 0,
+            assignees: assigned
+              ? [{ login: 'Copilot', type: 'Bot', node_id: 'BOT_ID' }]
+              : [],
+          };
         })(),
       ),
     );
@@ -651,17 +660,124 @@ describe('one-shot assignment adapter (mock APIs only)', () => {
     ]);
   });
   it.each([
+    'delayed visibility',
+    'transient read failure',
+    'timeout',
+    'HTTP failure',
+    'malformed POST',
+    'incomplete POST',
+    'wrong POST identity',
+  ])(
+    'confirms persisted assignment after %s without repeating POST',
+    async (scenario) => {
+      const e = fixture(),
+        base = apiFixture(e);
+      let posted = false;
+      let reads = 0;
+      const logs = vi.spyOn(console, 'info').mockImplementation(() => {});
+      const api = vi.fn(
+        async (path: string, method?: string, body?: unknown) => {
+          if (path.endsWith('/assignees') && method === 'POST') {
+            posted = true;
+            // Persist the write independently of its response being lost or unusable.
+            const result = await base(path, method, body);
+            if (scenario === 'timeout' || scenario === 'HTTP failure')
+              throw new Error('secret-token raw response content');
+            if (scenario === 'malformed POST') return null;
+            if (scenario === 'incomplete POST') return { assignees: [] };
+            if (scenario === 'wrong POST identity')
+              return { assignees: [{ type: 'User', node_id: 'OTHER' }] };
+            return result;
+          }
+          const result = await base(path, method, body);
+          if (posted && path.endsWith('/issues/7')) {
+            reads++;
+            if (scenario === 'transient read failure' && reads === 1)
+              throw new Error('read timeout');
+            if (scenario === 'delayed visibility' && reads < 3)
+              return { ...e.issue, comments: 1 };
+          }
+          return result;
+        },
+      );
+      try {
+        await assignOnce(api, e, true);
+        expect(reads).toBe(
+          scenario === 'delayed visibility'
+            ? 3
+            : scenario === 'transient read failure'
+              ? 2
+              : 1,
+        );
+        expect(
+          api.mock.calls.filter(
+            ([path, method]) =>
+              path.endsWith('/assignees') && method === 'POST',
+          ),
+        ).toHaveLength(1);
+        expect(JSON.stringify(logs.mock.calls)).not.toContain('secret-token');
+        expect(JSON.stringify(logs.mock.calls)).not.toContain(
+          String(e.issue.body),
+        );
+        await expect(assignOnce(api, e, true)).rejects.toThrow('reservation');
+        expect(
+          api.mock.calls.filter(
+            ([path, method]) =>
+              path.endsWith('/assignees') && method === 'POST',
+          ),
+        ).toHaveLength(1);
+      } finally {
+        logs.mockRestore();
+      }
+    },
+  );
+  it.each(['unavailable', 'malformed', 'wrong issue', 'missing assignees'])(
+    'bounds reconciliation when persisted evidence is %s',
+    async (scenario) => {
+      const e = fixture(),
+        base = apiFixture(e);
+      let posted = false;
+      let reads = 0;
+      const api = vi.fn(
+        async (path: string, method?: string, body?: unknown) => {
+          const result = await base(path, method, body);
+          if (path.endsWith('/assignees') && method === 'POST') posted = true;
+          if (posted && path.endsWith('/issues/7')) {
+            reads++;
+            if (scenario === 'unavailable') throw new Error('read timeout');
+            if (scenario === 'malformed') return null;
+            if (scenario === 'wrong issue') return { ...result, number: 8 };
+            return { number: 7 };
+          }
+          return result;
+        },
+      );
+      await expect(assignOnce(api, e, true)).rejects.toThrow(
+        'Assignment outcome uncertain',
+      );
+      expect(reads).toBe(3);
+      expect(
+        api.mock.calls.filter(
+          ([path, method]) => path.endsWith('/assignees') && method === 'POST',
+        ),
+      ).toHaveLength(1);
+    },
+  );
+  it.each([
     { login: 'Copilot', type: 'Bot', node_id: 'OTHER_BOT' },
     { login: 'copilot-swe-agent[bot]', type: 'Bot' },
     { login: 'Copilot', type: 'User', node_id: 'BOT_ID' },
   ])('rejects an unverified assignment identity: %j', async (assignee) => {
     const e = fixture(),
       base = apiFixture(e);
-    const api = vi.fn((path: string, method?: string, body?: unknown) =>
-      path.endsWith('/assignees') && method === 'POST'
-        ? Promise.resolve({ assignees: [assignee] })
-        : base(path, method, body),
-    );
+    let posted = false;
+    const api = vi.fn(async (path: string, method?: string, body?: unknown) => {
+      const result = await base(path, method, body);
+      if (path.endsWith('/assignees') && method === 'POST') posted = true;
+      return posted && path.endsWith('/issues/7')
+        ? { ...e.issue, comments: 1, assignees: [assignee] }
+        : result;
+    });
     await expect(assignOnce(api, e, true)).rejects.toThrow(
       'Assignment outcome uncertain',
     );
@@ -878,7 +994,9 @@ describe('one-shot assignment adapter (mock APIs only)', () => {
         throw new Error('timeout');
       return await base(path, method, body);
     });
-    await expect(assignOnce(api, e, true)).rejects.toThrow('timeout');
+    await expect(assignOnce(api, e, true)).rejects.toThrow(
+      'Assignment outcome uncertain',
+    );
     expect(
       api.mock.calls.filter((c) => c[1] === 'POST' && c[0] !== '/graphql'),
     ).toHaveLength(2);

@@ -86,8 +86,15 @@ dispatch credential before separately authorizing activation. The code also
 requires the explicit live input and runtime activation. Both default to disabled.
 The existing one-shot
 adapter reserves the issue before any assignment attempt and retains reservations
-on uncertain outcomes. Assignment confirmation compares the REST assignee bot type
-and node ID with the bot verified by GraphQL eligibility, rather than its login.
+on uncertain outcomes. After exactly one POST, including a timeout, non-success
+response or malformed response, assignment confirmation reads the exact issue up to
+three times, two seconds apart. Each API request has a 15-second timeout. Persisted
+REST assignee bot type and node ID must match the bot verified by GraphQL eligibility;
+the issue number must also match. No second assignment POST is attempted. Exhaustion
+requires manual reconciliation with the reservation intact. Allowlisted diagnostics
+record HTTP status/request ID, response shape and confirmation booleans; credentials,
+issue text and raw error/response bodies are not logged. This mitigates immediate-response
+uncertainty without claiming to explain the unretained historical POST responses.
 No new dependencies, application layers or automatic issue
 triggers are added. See [admission policy](poc/admission.md) for eligibility,
 credential requirements, limitations and separately authorized activation gates.

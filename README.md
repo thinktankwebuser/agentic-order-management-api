@@ -87,8 +87,10 @@ own credential. Live execution has not been authorized or activated by this chan
 See [admission design and activation boundaries](docs/poc/admission.md).
 Informational PR references require a separate maintainer-confirmed metadata digest;
 closing links, previous assignments and ambiguous references remain blocked.
-Assignment confirmation uses the verified Copilot bot node ID, independently of
-GitHub’s returned login. The completed supervised experiment and its confirmation
+After one assignment POST, confirmation uses up to three read-only issue reads,
+two seconds apart, matching the verified Copilot bot node ID and type independently
+of GitHub’s returned login. Ambiguous POST responses are reconciled the same way;
+unconfirmed outcomes retain the reservation and require human review, never another POST. The completed supervised experiment and its confirmation
 defect are recorded in [project status](docs/poc/status.md).
 
 ## Independent acceptance — POC 2

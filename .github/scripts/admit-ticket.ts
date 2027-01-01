@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { setTimeout } from 'node:timers/promises';
 // Native Node execution consumes TypeScript directly; tsc supplies the module type.
 const { assess, issueNumber } = (await import(
   new URL('./record-assessment.ts', import.meta.url).href
@@ -433,8 +434,17 @@ export async function assignOnce(
       author.type === 'User',
     'Missing, edited or replaced reservation',
   );
-  const assigned = object(
-    await api(`${path}/assignees`, 'POST', {
+  const isVerifiedBot = (a: unknown): boolean =>
+    a !== null &&
+    typeof a === 'object' &&
+    !Array.isArray(a) &&
+    object(a).type === 'Bot' &&
+    object(a).node_id === copilot[0]?.id;
+  // The POST response is not authoritative: GitHub may persist assignment even
+  // when its response is incomplete, malformed, non-2xx or lost in transport.
+  // Never repeat this write, including after a timeout.
+  try {
+    const response = await api(`${path}/assignees`, 'POST', {
       assignees: ['copilot-swe-agent[bot]'],
       agent_assignment: {
         target_repo: repository,
@@ -444,14 +454,40 @@ export async function assignOnce(
         custom_agent: '',
         model: '',
       },
-    }),
-  );
-  requireThat(
-    Array.isArray(assigned.assignees) &&
-      assigned.assignees.some(
-        // REST may return login 'Copilot'; bind confirmation to the verified bot.
-        (a) => object(a).type === 'Bot' && object(a).node_id === copilot[0]?.id,
-      ),
+    });
+    const assignees = object(response).assignees;
+    console.info('Assignment POST response', {
+      assigneesArray: Array.isArray(assignees),
+      verifiedBotPresent:
+        Array.isArray(assignees) && assignees.some(isVerifiedBot),
+    });
+  } catch {
+    // Do not log exception text: it may contain credentials or response content.
+    console.info('Assignment POST response unavailable; reconciling read-only');
+  }
+  // Three reads, two seconds apart; each production API request has a 15s
+  // timeout. No write follows this point, even if all reads fail or are unclear.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (attempt > 1) await setTimeout(2000);
+    try {
+      const persisted = object(await api(path));
+      const assignees = persisted.assignees;
+      const verifiedBotPresent =
+        Array.isArray(assignees) && assignees.some(isVerifiedBot);
+      const confirmed =
+        persisted.number === e.issue.number && verifiedBotPresent;
+      console.info('Assignment reconciliation', {
+        attempt,
+        assigneesArray: Array.isArray(assignees),
+        verifiedBotPresent,
+        confirmed,
+      });
+      if (confirmed) return;
+    } catch {
+      console.info('Assignment reconciliation read unavailable', { attempt });
+    }
+  }
+  throw new Error(
     'Assignment outcome uncertain; reconcile reservation manually',
   );
 }
@@ -486,6 +522,22 @@ async function main(): Promise<void> {
         redirect: 'error',
         signal: AbortSignal.timeout(15000),
       });
+      if (
+        process.env.ADMISSION_MODE === 'assign' &&
+        /^\/repos\/thinktankwebuser\/agentic-order-management-api\/issues\/[1-9][0-9]*(\/assignees)?$/.test(
+          path,
+        )
+      ) {
+        const requestId = response.headers.get('x-github-request-id');
+        console.info('Assignment API response', {
+          method,
+          status: response.status,
+          requestId:
+            requestId && /^[A-Za-z0-9:-]{1,128}$/.test(requestId)
+              ? requestId
+              : null,
+        });
+      }
       requireThat(
         response.ok,
         `GitHub evidence unavailable: HTTP ${response.status}`,
