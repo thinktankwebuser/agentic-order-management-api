@@ -112,11 +112,19 @@ describe('order status summary', () => {
   ])('rejects query parameters: %s', async (url) => {
     const response = await app.inject(url);
     expect(response.statusCode).toBe(400);
-    expect(response.json<unknown>()).toEqual({
-      statusCode: 400,
-      error: 'Bad Request',
-      message: expect.any(String),
-    });
+    const body = response.json<{
+      statusCode: number;
+      error: string;
+      message: string;
+    }>();
+    expect(Object.keys(body).sort()).toEqual([
+      'error',
+      'message',
+      'statusCode',
+    ]);
+    expect(body.statusCode).toBe(400);
+    expect(body.error).toBe('Bad Request');
+    expect(typeof body.message).toBe('string');
   });
 
   it('resolves the static route while preserving UUID lookup errors', async () => {

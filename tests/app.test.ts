@@ -685,6 +685,7 @@ describe('HTTP API', () => {
     expect(Object.keys(document.paths).sort()).toEqual([
       '/health',
       '/orders',
+      '/orders/summary',
       '/orders/{id}',
       '/orders/{id}/cancel',
       '/orders/{id}/ship',
