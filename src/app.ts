@@ -7,6 +7,7 @@ import {
   orderSchema,
   orderListSchema,
   orderListQuerySchema,
+  orderSummarySchema,
   orderParamsSchema,
   errorSchema,
   type CreateOrder,
@@ -90,6 +91,28 @@ export async function buildApp(options: AppOptions = {}) {
         .code(201)
         .header('Location', `/orders/${order.id}`)
         .send(order);
+    },
+  );
+
+  app.get(
+    '/orders/summary',
+    {
+      schema: {
+        operationId: 'getOrderSummary',
+        querystring: orderListQuerySchema,
+        response: {
+          200: orderSummarySchema,
+          400: errorSchema,
+          500: errorSchema,
+        },
+      },
+    },
+    async () => {
+      const counts = { PENDING: 0, SHIPPED: 0, CANCELLED: 0 };
+      for (const order of await repository.findAll()) {
+        counts[order.status]++;
+      }
+      return { counts };
     },
   );
 
