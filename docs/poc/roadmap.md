@@ -6,6 +6,12 @@ Build a reusable, low-cost reference system for autonomous engineering: an autho
 
 The application is a deliberately small Order Management REST API. Repository preparation may use workstation Codex. The autonomous execution being evaluated must run independently of the workstation. The first implementation uses GitHub Copilot cloud agent and GitHub Agentic Workflows (gh-aw); other platforms are evaluated later. Keep the previous [Copilot reference repository](https://github.com/thinktankwebuser/copilot-coding-agent-reference) unchanged.
 
+## Closeout disposition
+
+The [2027-01-01 closeout assessment](project-closeout.md) records demonstrated and
+partial outcomes. POC 6 remains deferred; untested scenarios below are retained as
+original intent, not an active backlog or permission to continue execution.
+
 ## Roadmap
 
 | POC | Capability / deliverable                                                                                                                                                                      | Exit evidence                                                                                                                                                             |

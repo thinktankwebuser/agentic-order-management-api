@@ -2,6 +2,9 @@
 
 This is the project's deduplicated synthesis of 11 repository/framework reviews (December 2026). The capability IDs are stable planning references. Phase numbers refer to the [roadmap](roadmap.md). The mapping reflects reviewed designs, implementations and examples; it is not a certification that every repository implements all associated controls or that those controls have proven enterprise adoption.
 
+The [closeout assessment](project-closeout.md) distinguishes demonstrated, partial
+and deferred outcomes; the catalog below is not a completion checklist.
+
 ## Capabilities
 
 | ID  | Capability                                             | Supporting references                                               | First phase |
@@ -59,7 +62,7 @@ implementation and mocked assignment tests. The [supervised end-to-end experimen
 
 ## POC 1B evidence boundary
 
-C21 adds scheduled, evidence-based documentation maintenance after POC 3; it does not replace or expand POCs 1–6 or change C01–C20. The official doc-updater was inspected on 2026-12-25 as an implementation reference, not evidence of execution in this repository. Its non-draft PR default and open-PR cap do not satisfy our draft-only and duplicate-prevention requirements. [POC 1B](roadmap.md#poc-1b--autonomous-documentation-maintenance) defines the restricted allowlist, protected instructions, read-only analysis, separate authorised publication, no automatic merge, execution limits, cost tracking and acceptance scenarios. These remain planned controls until implemented and demonstrated.
+C21 adds scheduled, evidence-based documentation maintenance after POC 3; it does not replace or expand POCs 1–6 or change C01–C20. The official doc-updater was inspected on 2026-12-25 as an implementation reference, not evidence of execution in this repository. Its non-draft PR default and open-PR cap do not satisfy our draft-only and duplicate-prevention requirements. [POC 1B](roadmap.md#poc-1b--autonomous-documentation-maintenance) defines the restricted allowlist, protected instructions, read-only analysis, separate authorised publication, no automatic merge, execution limits, cost tracking and acceptance scenarios. The [implemented updater and supervised results](documentation-maintenance.md) demonstrate drift correction with human link repair. Scheduling, accurate-documentation no-op, prohibited-patch rejection and duplicate scenarios remain uncalibrated; documented native enforcement limitations remain.
 
 ## POC 2 evidence boundary
 

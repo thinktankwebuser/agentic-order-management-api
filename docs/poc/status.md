@@ -1,6 +1,11 @@
-# Project status — unrepairable-work stopping demonstrated; platform comparison deferred
+# Project status — final closeout prepared; execution disabled
 
-**Reconciled 2027-01-01 (Sydney time).** PR #36 is merged as
+**Reconciled 2027-01-01 (Sydney time).** The [consolidated closeout](project-closeout.md)
+assesses outcomes, custom complexity, costs and remaining limits. Approved experiments
+are concluded; this documentation awaits human review/merge. No additional capability
+or execution is authorized.
+
+PR #36 is merged as
 `1fb39852617004af5b6f69299d0f1ffc0fa258d8`; its evidence PR #37 subsequently
 merged as `95298a8bdace5093c0c8aec17612aced2127ac7d`, the experiment base.
 Shipping (#30 / PR #33), filtering (#31 / PR #35) and summary (#32 / PR #36)
@@ -43,8 +48,7 @@ The [complete result and control limits](unrepairable-contract-results.md) disti
 voluntary stopping and public escalation from untested timeout/budget exhaustion
 and automatic retry circuit breakers. The existing ten-minute timeout was retained;
 no new infrastructure, workflow, supervisory control or budget setting was added.
-Cross-platform comparison remains deferred. The next step is maintainer review of
-this evidence and selection of any remaining objective; no further run is authorized.
+Cross-platform comparison remains deferred. The next step is human review/merge of the closeout documentation; no further run is authorized.
 
 Read-back confirmed `LIVE_ASSIGNMENT_ENABLED=false`, `POC4_DEPLOY_ENABLED=false`,
 `DOC_UPDATER_ENABLED=false` and automatic merge disabled. Assessment allowances
