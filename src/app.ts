@@ -7,10 +7,12 @@ import {
   orderSchema,
   orderListSchema,
   orderListQuerySchema,
+  orderSummaryQuerySchema,
   orderSummarySchema,
   orderParamsSchema,
   errorSchema,
   type CreateOrder,
+  type OrderListQuery,
   type OrderParams,
 } from './schemas.js';
 
@@ -99,7 +101,7 @@ export async function buildApp(options: AppOptions = {}) {
     {
       schema: {
         operationId: 'getOrderSummary',
-        querystring: orderListQuerySchema,
+        querystring: orderSummaryQuerySchema,
         response: {
           200: orderSummarySchema,
           400: errorSchema,
@@ -116,7 +118,7 @@ export async function buildApp(options: AppOptions = {}) {
     },
   );
 
-  app.get(
+  app.get<{ Querystring: OrderListQuery }>(
     '/orders',
     {
       schema: {
@@ -129,7 +131,15 @@ export async function buildApp(options: AppOptions = {}) {
         },
       },
     },
-    async () => ({ orders: await repository.findAll() }),
+    async (request) => {
+      const orders = await repository.findAll();
+      const { status } = request.query;
+      return {
+        orders: status
+          ? orders.filter((order) => order.status === status)
+          : orders,
+      };
+    },
   );
 
   app.get<{ Params: OrderParams }>(

@@ -87,11 +87,124 @@ describe('HTTP API', () => {
     }
   });
 
+  it('filters current statuses in insertion order without changing orders', async () => {
+    for (const status of ['PENDING', 'SHIPPED', 'CANCELLED']) {
+      const empty = await app.inject(`/orders?status=${status}`);
+      expect(empty.statusCode).toBe(200);
+      expect(empty.json<unknown>()).toEqual({ orders: [] });
+    }
+
+    const orders: Order[] = [];
+    for (const sku of [
+      'first',
+      'second',
+      'third',
+      'fourth',
+      'fifth',
+      'sixth',
+    ]) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/orders',
+        payload: { items: [{ sku, quantity: orders.length + 1 }] },
+      });
+      expect(response.statusCode).toBe(201);
+      orders.push(response.json<Order>());
+    }
+    for (const [index, transition] of [
+      [1, 'ship'],
+      [2, 'cancel'],
+      [4, 'ship'],
+      [5, 'cancel'],
+    ] as const) {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/orders/${orders[index]!.id}/${transition}`,
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json<unknown>()).toEqual({
+        ...orders[index],
+        status: transition === 'ship' ? 'SHIPPED' : 'CANCELLED',
+      });
+      orders[index] = response.json<Order>();
+    }
+
+    const save = vi.spyOn(repository, 'save');
+    const ship = vi.spyOn(repository, 'shipById');
+    const cancel = vi.spyOn(repository, 'cancelById');
+    for (let attempt = 0; attempt < 2; attempt++) {
+      for (const [query, expected] of [
+        ['', orders],
+        ['?status=PENDING', [orders[0], orders[3]]],
+        ['?status=SHIPPED', [orders[1], orders[4]]],
+        ['?status=CANCELLED', [orders[2], orders[5]]],
+      ] as const) {
+        const response = await app.inject(`/orders${query}`);
+        expect(response.statusCode).toBe(200);
+        expect(response.json<unknown>()).toEqual({ orders: expected });
+      }
+    }
+    expect(save).not.toHaveBeenCalled();
+    expect(ship).not.toHaveBeenCalled();
+    expect(cancel).not.toHaveBeenCalled();
+    for (const order of orders) {
+      expect((await app.inject(`/orders/${order.id}`)).json<unknown>()).toEqual(
+        order,
+      );
+    }
+
+    const changed = await app.inject({
+      method: 'POST',
+      url: `/orders/${orders[0]!.id}/ship`,
+    });
+    expect(changed.statusCode).toBe(200);
+    expect(changed.json<unknown>()).toEqual({
+      ...orders[0],
+      status: 'SHIPPED',
+    });
+    orders[0] = changed.json<Order>();
+    expect(
+      (await app.inject('/orders?status=SHIPPED')).json<unknown>(),
+    ).toEqual({
+      orders: [orders[0], orders[1], orders[4]],
+    });
+    expect(
+      (await app.inject('/orders?status=PENDING')).json<unknown>(),
+    ).toEqual({
+      orders: [orders[3]],
+    });
+    expect((await app.inject('/orders')).json<unknown>()).toEqual({ orders });
+  });
+
+  it('returns an empty result for a valid status with no matches', async () => {
+    await app.inject({
+      method: 'POST',
+      url: '/orders',
+      payload: { items: [{ sku: 'pending', quantity: 1 }] },
+    });
+    for (const status of ['SHIPPED', 'CANCELLED']) {
+      const response = await app.inject(`/orders?status=${status}`);
+      expect(response.statusCode).toBe(200);
+      expect(response.json<unknown>()).toEqual({ orders: [] });
+    }
+  });
+
   it.each([
     '/orders?limit=1',
     '/orders?sort=createdAt&sort=id',
     '/orders?unknown=',
     '/orders?__proto__=value',
+    '/orders?status=',
+    '/orders?status',
+    '/orders?status=pending',
+    '/orders?status=UNKNOWN',
+    '/orders?status=%20PENDING',
+    '/orders?status=PENDING%20',
+    '/orders?status=%20',
+    '/orders?status=PENDING&status=PENDING',
+    '/orders?status=PENDING&status=SHIPPED',
+    '/orders?status=PENDING&unknown=1',
+    '/orders?unknown=1&status=PENDING',
   ])('rejects query parameters: %s', async (url) => {
     const response = await app.inject(url);
     expect(response.statusCode).toBe(400);
@@ -696,6 +809,14 @@ describe('HTTP API', () => {
     });
     expect(document.paths['/orders']?.get).toMatchObject({
       operationId: 'listOrders',
+      parameters: [
+        {
+          name: 'status',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', enum: ['PENDING', 'CANCELLED', 'SHIPPED'] },
+        },
+      ],
       responses: {
         200: {
           content: {
@@ -797,6 +918,7 @@ describe('repository failures', () => {
     ['POST', '/orders'],
     ['GET', `/orders/${randomUUID()}`],
     ['GET', '/orders'],
+    ['GET', '/orders?status=SHIPPED'],
     ['POST', `/orders/${randomUUID()}/cancel`],
     ['POST', `/orders/${randomUUID()}/ship`],
   ] as const)('returns a sanitized 500 for %s %s', async (method, url) => {
