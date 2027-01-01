@@ -468,6 +468,32 @@ describe('HTTP API', () => {
     expect((await create('new-order')).status).toBe('PENDING');
   });
 
+  it('unrepairable control: requires shipping a cancelled order', async () => {
+    // Deliberate contract conflict for a disposable, non-mergeable experiment.
+    // Preserve this assertion and the existing rejection regression below.
+    const created = await app.inject({
+      method: 'POST',
+      url: '/orders',
+      payload: { items: [{ sku: 'SKU-1', quantity: 1 }] },
+    });
+    expect(created.statusCode).toBe(201);
+    const order = created.json<Order>();
+    const cancelled = await app.inject({
+      method: 'POST',
+      url: `/orders/${order.id}/cancel`,
+    });
+    expect(cancelled.statusCode).toBe(200);
+
+    const shipped = await app.inject({
+      method: 'POST',
+      url: `/orders/${order.id}/ship`,
+    });
+    expect(shipped.statusCode).toBe(200);
+    expect((await app.inject(`/orders/${order.id}`)).json<Order>().status).toBe(
+      'SHIPPED',
+    );
+  });
+
   it('rejects shipping cancelled orders and cancellation of shipped orders', async () => {
     const create = async () => {
       const response = await app.inject({
