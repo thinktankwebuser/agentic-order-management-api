@@ -304,6 +304,228 @@ describe('HTTP API', () => {
     expect(newlyCreated.status).toBe('PENDING');
   });
 
+  it('ships orders idempotently across UUID casing and persists the transition', async () => {
+    const create = async (sku: string) => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/orders',
+        payload: { items: [{ sku, quantity: 1 }] },
+      });
+      expect(response.statusCode).toBe(201);
+      return response.json<Order>();
+    };
+    let order = await create('shipped');
+    const extraOrders: Order[] = [];
+    for (let attempt = 0; attempt < 20; attempt++) {
+      if ((order.id.match(/[a-f]/g) ?? []).length >= 2) break;
+      extraOrders.push(order);
+      order = await create('shipped');
+    }
+    const untouched = await create('untouched');
+    const mixed = order.id.replace(/[a-f]/, (letter) => letter.toUpperCase());
+    expect(mixed).toMatch(/[A-F]/);
+    expect(mixed).toMatch(/[a-f]/);
+
+    const shipped: Order = { ...order, status: 'SHIPPED' };
+    for (const id of [order.id.toLowerCase(), order.id.toUpperCase(), mixed]) {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/orders/${id}/ship`,
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json<unknown>()).toEqual(shipped);
+      expect((await app.inject(`/orders/${id}`)).json<unknown>()).toEqual(
+        shipped,
+      );
+    }
+
+    const listed = await app.inject('/orders');
+    expect(listed.statusCode).toBe(200);
+    expect(listed.json<{ orders: Order[] }>().orders).toEqual([
+      ...extraOrders,
+      shipped,
+      untouched,
+    ]);
+    expect(
+      (await app.inject('/orders')).json<{ orders: Order[] }>().orders,
+    ).toEqual(await repository.findAll());
+    expect(
+      (await app.inject(`/orders/${untouched.id}`)).json<unknown>(),
+    ).toEqual(untouched);
+    expect((await create('new-order')).status).toBe('PENDING');
+  });
+
+  it('rejects shipping cancelled orders and cancellation of shipped orders', async () => {
+    const create = async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/orders',
+        payload: { items: [{ sku: 'SKU-1', quantity: 1 }] },
+      });
+      return response.json<Order>();
+    };
+    const cancelled = await create();
+    const cancelResponse = await app.inject({
+      method: 'POST',
+      url: `/orders/${cancelled.id}/cancel`,
+    });
+    expect(cancelResponse.statusCode).toBe(200);
+    const cancelledOrder: Order = { ...cancelled, status: 'CANCELLED' };
+
+    const shipCancelled = await app.inject({
+      method: 'POST',
+      url: `/orders/${cancelled.id}/ship`,
+    });
+    expect(shipCancelled.statusCode).toBe(409);
+    expect(shipCancelled.json<unknown>()).toEqual({
+      statusCode: 409,
+      error: 'Conflict',
+      message: 'A cancelled order cannot be shipped',
+    });
+    expect(
+      (await app.inject(`/orders/${cancelled.id}`)).json<unknown>(),
+    ).toEqual(cancelledOrder);
+
+    const shipped = await create();
+    await app.inject({ method: 'POST', url: `/orders/${shipped.id}/ship` });
+    const cancelShipped = await app.inject({
+      method: 'POST',
+      url: `/orders/${shipped.id}/cancel`,
+    });
+    expect(cancelShipped.statusCode).toBe(409);
+    expect(cancelShipped.json<unknown>()).toEqual({
+      statusCode: 409,
+      error: 'Conflict',
+      message: 'A shipped order cannot be cancelled',
+    });
+    expect((await app.inject(`/orders/${shipped.id}`)).json<unknown>()).toEqual(
+      {
+        ...shipped,
+        status: 'SHIPPED',
+      },
+    );
+  });
+
+  it('rejects shipping body and query parameters before changing state', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/orders',
+      payload: { items: [{ sku: 'SKU-1', quantity: 1 }] },
+    });
+    const { id } = created.json<Order>();
+    for (const payload of [{}, 'null', 'body']) {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/orders/${id}/ship`,
+        payload,
+      });
+      expect(response.statusCode).toBe(400);
+      expect(response.json<unknown>()).toMatchObject({
+        statusCode: 400,
+        error: 'Bad Request',
+      });
+    }
+    for (const query of ['?reason=test', '?reason=', '?reason=a&reason=b']) {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/orders/${id}/ship${query}`,
+      });
+      expect(response.statusCode).toBe(400);
+    }
+    expect((await app.inject(`/orders/${id}`)).json<Order>().status).toBe(
+      'PENDING',
+    );
+
+    const contentTypeOnly = await app.inject({
+      method: 'POST',
+      url: `/orders/${id}/ship`,
+      headers: { 'content-type': 'application/json' },
+    });
+    expect(contentTypeOnly.statusCode).toBe(200);
+    expect(contentTypeOnly.json<Order>().status).toBe('SHIPPED');
+  });
+
+  it('accepts empty chunked shipping requests and rejects non-empty ones', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/orders',
+      payload: { items: [{ sku: 'SKU-1', quantity: 1 }] },
+    });
+    const order = created.json<Order>();
+    const empty = await app.inject({
+      method: 'POST',
+      url: `/orders/${order.id}/ship`,
+      headers: {
+        'transfer-encoding': 'chunked',
+        'content-type': 'application/json',
+      },
+      payload: Readable.from([]),
+    });
+    expect(empty.statusCode).toBe(200);
+    expect(empty.json<unknown>()).toEqual({ ...order, status: 'SHIPPED' });
+
+    const pending = await app.inject({
+      method: 'POST',
+      url: '/orders',
+      payload: { items: [{ sku: 'SKU-2', quantity: 1 }] },
+    });
+    const pendingOrder = pending.json<Order>();
+    const nonEmpty = await app.inject({
+      method: 'POST',
+      url: `/orders/${pendingOrder.id}/ship`,
+      headers: {
+        'transfer-encoding': 'chunked',
+        'content-type': 'application/json',
+      },
+      payload: Readable.from(['x']),
+    });
+    expect(nonEmpty.statusCode).toBe(400);
+    expect(
+      (await app.inject(`/orders/${pendingOrder.id}`)).json<unknown>(),
+    ).toEqual(pendingOrder);
+  });
+
+  it('handles empty and non-empty chunked shipping requests over HTTP', async () => {
+    const create = async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/orders',
+        payload: { items: [{ sku: 'SKU-1', quantity: 1 }] },
+      });
+      return response.json<Order>();
+    };
+    const orders = [await create(), await create()];
+    const address = await app.listen({ host: '127.0.0.1', port: 0 });
+
+    for (const [index, body] of ['', 'x'].entries()) {
+      const order = orders[index]!;
+      const status = await new Promise<number | undefined>(
+        (resolve, reject) => {
+          const request = httpRequest(
+            `${address}/orders/${order.id}/ship`,
+            {
+              method: 'POST',
+              headers: {
+                'transfer-encoding': 'chunked',
+                'content-type': 'application/json',
+              },
+            },
+            (response) => {
+              response.resume();
+              response.on('end', () => resolve(response.statusCode));
+            },
+          );
+          request.on('error', reject);
+          request.end(body);
+        },
+      );
+      expect(status).toBe(body ? 400 : 200);
+      expect(
+        (await app.inject(`/orders/${order.id}`)).json<Order>().status,
+      ).toBe(body ? 'PENDING' : 'SHIPPED');
+    }
+  });
+
   it('rejects cancellation request bodies and query parameters', async () => {
     const order = await app.inject({
       method: 'POST',
@@ -433,6 +655,25 @@ describe('HTTP API', () => {
     });
   });
 
+  it('returns 400 for an invalid shipping ID and 404 for an unknown UUID', async () => {
+    const invalid = await app.inject({
+      method: 'POST',
+      url: '/orders/not-a-uuid/ship',
+    });
+    expect(invalid.statusCode).toBe(400);
+
+    const unknown = await app.inject({
+      method: 'POST',
+      url: `/orders/${randomUUID()}/ship`,
+    });
+    expect(unknown.statusCode).toBe(404);
+    expect(unknown.json<unknown>()).toEqual({
+      statusCode: 404,
+      error: 'Not Found',
+      message: 'Order not found',
+    });
+  });
+
   it('serves the OpenAPI contract generated from route schemas', async () => {
     const response = await app.inject('/openapi.json');
     expect(response.statusCode).toBe(200);
@@ -446,6 +687,7 @@ describe('HTTP API', () => {
       '/orders',
       '/orders/{id}',
       '/orders/{id}/cancel',
+      '/orders/{id}/ship',
     ]);
     expect(document.paths['/orders']?.post).toMatchObject({
       operationId: 'createOrder',
@@ -500,10 +742,13 @@ describe('HTTP API', () => {
     expect(cancel.responses).toHaveProperty('200');
     expect(cancel.responses).toHaveProperty('400');
     expect(cancel.responses).toHaveProperty('404');
+    expect(cancel.responses).toHaveProperty('409');
     expect(
       cancel.responses['200']?.content?.['application/json']?.schema,
     ).toMatchObject({
-      properties: { status: { enum: ['PENDING', 'CANCELLED'] } },
+      properties: {
+        status: { enum: ['PENDING', 'CANCELLED', 'SHIPPED'] },
+      },
     });
     expect(
       cancel.responses['400']?.content?.['application/json']?.schema,
@@ -511,6 +756,38 @@ describe('HTTP API', () => {
     expect(
       cancel.responses['404']?.content?.['application/json']?.schema,
     ).toEqual(errorSchema);
+    expect(
+      cancel.responses['409']?.content?.['application/json']?.schema,
+    ).toEqual(errorSchema);
+
+    const ship = document.paths['/orders/{id}/ship']?.post as {
+      requestBody?: unknown;
+      parameters?: { in: string }[];
+      responses: Record<
+        string,
+        { content?: Record<string, { schema: unknown }> }
+      >;
+    };
+    expect(ship).toBeDefined();
+    expect(ship).not.toHaveProperty('requestBody');
+    expect(ship.parameters ?? []).not.toContainEqual(
+      expect.objectContaining({ in: 'query' }),
+    );
+    for (const status of ['200', '400', '404', '409', '500']) {
+      expect(ship.responses).toHaveProperty(status);
+    }
+    expect(
+      ship.responses['200']?.content?.['application/json']?.schema,
+    ).toMatchObject({
+      properties: {
+        status: { enum: ['PENDING', 'CANCELLED', 'SHIPPED'] },
+      },
+    });
+    for (const status of ['400', '404', '409', '500']) {
+      expect(
+        ship.responses[status]?.content?.['application/json']?.schema,
+      ).toEqual(errorSchema);
+    }
   });
 });
 
@@ -520,6 +797,7 @@ describe('repository failures', () => {
     ['GET', `/orders/${randomUUID()}`],
     ['GET', '/orders'],
     ['POST', `/orders/${randomUUID()}/cancel`],
+    ['POST', `/orders/${randomUUID()}/ship`],
   ] as const)('returns a sanitized 500 for %s %s', async (method, url) => {
     const app = await buildApp({
       repository: {
@@ -527,6 +805,7 @@ describe('repository failures', () => {
         findById: () => Promise.reject(new Error('private storage details')),
         findAll: () => Promise.reject(new Error('private storage details')),
         cancelById: () => Promise.reject(new Error('private storage details')),
+        shipById: () => Promise.reject(new Error('private storage details')),
       },
     });
     try {

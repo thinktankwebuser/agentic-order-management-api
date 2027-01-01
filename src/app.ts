@@ -146,6 +146,7 @@ export async function buildApp(options: AppOptions = {}) {
           200: orderSchema,
           400: errorSchema,
           404: errorSchema,
+          409: errorSchema,
           500: errorSchema,
         },
       },
@@ -195,6 +196,86 @@ export async function buildApp(options: AppOptions = {}) {
           statusCode: 404,
           error: 'Not Found',
           message: 'Order not found',
+        });
+      }
+      if (order.status === 'SHIPPED') {
+        return reply.code(409).send({
+          statusCode: 409,
+          error: 'Conflict',
+          message: 'A shipped order cannot be cancelled',
+        });
+      }
+      return order;
+    },
+  );
+
+  app.post<{ Params: OrderParams }>(
+    '/orders/:id/ship',
+    {
+      schema: {
+        operationId: 'shipOrder',
+        params: orderParamsSchema,
+        response: {
+          200: orderSchema,
+          400: errorSchema,
+          404: errorSchema,
+          409: errorSchema,
+          500: errorSchema,
+        },
+      },
+      onRequest: async (request, reply) => {
+        let hasBody = Number(request.headers['content-length'] ?? 0) > 0;
+        if (!hasBody && request.headers['transfer-encoding'] !== undefined) {
+          for await (const chunk of request.raw.iterator({
+            destroyOnReturn: false,
+          })) {
+            if ((chunk as Buffer).length > 0) {
+              hasBody = true;
+              break;
+            }
+          }
+        }
+        if (hasBody) {
+          return reply.code(400).send({
+            statusCode: 400,
+            error: 'Bad Request',
+            message: 'Shipping requests must not include a body',
+          });
+        }
+        delete request.raw.headers['transfer-encoding'];
+        delete request.raw.headers['content-type'];
+      },
+      preValidation: async (request, reply) => {
+        if (request.body !== undefined) {
+          return reply.code(400).send({
+            statusCode: 400,
+            error: 'Bad Request',
+            message: 'Shipping requests must not include a body',
+          });
+        }
+        if (Object.keys(request.query as object).length > 0) {
+          return reply.code(400).send({
+            statusCode: 400,
+            error: 'Bad Request',
+            message: 'Shipping requests must not include query parameters',
+          });
+        }
+      },
+    },
+    async (request, reply) => {
+      const order = await repository.shipById(request.params.id);
+      if (!order) {
+        return reply.code(404).send({
+          statusCode: 404,
+          error: 'Not Found',
+          message: 'Order not found',
+        });
+      }
+      if (order.status === 'CANCELLED') {
+        return reply.code(409).send({
+          statusCode: 409,
+          error: 'Conflict',
+          message: 'A cancelled order cannot be shipped',
         });
       }
       return order;

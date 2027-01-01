@@ -5,6 +5,7 @@ export interface OrderRepository {
   findById(id: string): Promise<Order | undefined>;
   findAll(): Promise<Order[]>;
   cancelById(id: string): Promise<Order | undefined>;
+  shipById(id: string): Promise<Order | undefined>;
 }
 
 export class InMemoryOrderRepository implements OrderRepository {
@@ -33,5 +34,16 @@ export class InMemoryOrderRepository implements OrderRepository {
       order.status === 'PENDING' ? { ...order, status: 'CANCELLED' } : order;
     this.orders.set(key, cancelled);
     return Promise.resolve(structuredClone(cancelled));
+  }
+
+  shipById(id: string): Promise<Order | undefined> {
+    const key = id.toLowerCase();
+    const order = this.orders.get(key);
+    if (!order) return Promise.resolve(undefined);
+
+    const shipped: Order =
+      order.status === 'PENDING' ? { ...order, status: 'SHIPPED' } : order;
+    this.orders.set(key, shipped);
+    return Promise.resolve(structuredClone(shipped));
   }
 }

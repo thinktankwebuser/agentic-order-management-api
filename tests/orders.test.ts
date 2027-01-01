@@ -84,6 +84,58 @@ describe('in-memory repository', () => {
     expect(await repository.findAll()).toEqual([cancelled]);
   });
 
+  it('ships an order idempotently without changing its other fields or peers', async () => {
+    const repository = new InMemoryOrderRepository();
+    const order = createOrder({ items: [{ sku: 'SKU-1', quantity: 2 }] });
+    const peer = createOrder({ items: [{ sku: 'SKU-2', quantity: 1 }] });
+    await repository.save(order);
+    await repository.save(peer);
+
+    const shipped = { ...order, status: 'SHIPPED' as const };
+    const result = await repository.shipById(order.id.toUpperCase());
+    expect(result).toEqual(shipped);
+    result!.items[0]!.quantity = 99;
+    expect(await repository.shipById(order.id)).toEqual(shipped);
+    expect(await repository.findById(order.id)).toEqual(shipped);
+    expect(await repository.findAll()).toEqual([shipped, peer]);
+  });
+
+  it('does not transition a cancelled order when shipping is requested', async () => {
+    const repository = new InMemoryOrderRepository();
+    const order = createOrder({ items: [{ sku: 'SKU-1', quantity: 2 }] });
+    await repository.save({ ...order, status: 'CANCELLED' });
+
+    expect(await repository.shipById(order.id)).toEqual({
+      ...order,
+      status: 'CANCELLED',
+    });
+    expect(await repository.findById(order.id)).toEqual({
+      ...order,
+      status: 'CANCELLED',
+    });
+  });
+
+  it('does not transition a shipped order when cancellation is requested', async () => {
+    const repository = new InMemoryOrderRepository();
+    const order = createOrder({ items: [{ sku: 'SKU-1', quantity: 2 }] });
+    await repository.save({ ...order, status: 'SHIPPED' });
+
+    expect(await repository.cancelById(order.id)).toEqual({
+      ...order,
+      status: 'SHIPPED',
+    });
+    expect(await repository.findById(order.id)).toEqual({
+      ...order,
+      status: 'SHIPPED',
+    });
+  });
+
+  it('returns undefined when shipping an unknown ID', async () => {
+    expect(
+      await new InMemoryOrderRepository().shipById('missing'),
+    ).toBeUndefined();
+  });
+
   it('returns undefined when cancelling an unknown ID', async () => {
     expect(
       await new InMemoryOrderRepository().cancelById('missing'),
